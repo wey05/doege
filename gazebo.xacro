@@ -7,7 +7,79 @@
             <robotName>$(arg ROBOT)</robotName>
         </plugin>
     </gazebo>
-  
+
+
+
+<!-- Gazebo Classic: 相机传感器 + ROS2 插件 -->
+  <gazebo reference="RGB_camera_link">
+    <sensor type="camera" name="rgb_camera_sensor">
+      <always_on>true</always_on>
+      <update_rate>30</update_rate>
+      <visualize>true</visualize>
+      <camera>
+        <horizontal_fov>1.3962634</horizontal_fov>
+        <image>
+          <width>640</width>
+          <height>480</height>
+          <format>R8G8B8</format>
+        </image>
+        <clip>
+          <near>0.05</near>
+          <far>30.0</far>
+        </clip>
+      </camera>
+
+      <plugin name="rgb_camera_plugin" filename="libgazebo_ros_camera.so">
+        <ros>
+          <namespace>/</namespace>
+          <remapping>image_raw:=/rgb_camera/image_raw</remapping>
+          <remapping>camera_info:=/rgb_camera/camera_info</remapping>
+        </ros>
+        <frame_name>RGB_camera_link</frame_name>
+      </plugin>
+    </sensor>
+  </gazebo>
+
+
+    <gazebo reference="lidar_link">                   <!--传感器所在link名称-->
+        <sensor name="realsense" type="ray">      <!--传感器的参数设置-->
+            <always_on>true</always_on>
+            <visualize>true</visualize>
+            <pose>0.0 0 0.0 0 0 0</pose>
+            <update_rate>5</update_rate>
+            <ray>
+            <scan>
+                <horizontal>
+                <samples>180</samples>
+                <resolution>1.000000</resolution>
+                <min_angle>-1.5700</min_angle>
+                <max_angle>1.5700</max_angle>
+                </horizontal>
+            </scan>
+            <range>
+                <min>0.01</min>
+                <max>12.00</max>
+                <resolution>0.015000</resolution>
+            </range>
+            <noise>
+                <type>gaussian</type>
+                <mean>0.0</mean>
+                <stddev>0.01</stddev>
+            </noise>
+            </ray>
+            <plugin name="cyberdog_laserscan" filename="libgazebo_ros_ray_sensor.so"> <!--传感器插件的库，可通过官网资料查询-->
+            <ros>
+                <remapping>~/out:=scan</remapping>            <!--传感器返回数据topic的名称-->
+            </ros>
+            <output_type>sensor_msgs/LaserScan</output_type>  <!--传感器返回数据topic的类型，可查阅官方资料-->
+            <frame_name>lidar_link</frame_name>               <!--传感器所在link名称-->
+            </plugin>
+        </sensor>
+</gazebo>
+
+
+
+
     <gazebo reference="imu_link">
         <gravity>true</gravity>
         <sensor name="imu_sensor" type="imu">
@@ -30,70 +102,6 @@
             <pose>0 0 0 0 0 0</pose>
         </sensor>
     </gazebo>
-
-
-    <gazebo reference="RGB_camera_link">
-        <sensor type="camera" name="rgb camera">
-            <always_on>true</always_on>
-            <update_rate>15.0</update_rate>
-            <camera name="rgb_camera">
-                <horizontal_fov>1.46608</horizontal_fov>
-            <image>
-                <width>320</width>
-                <height>180</height>
-                <format>R8G8B8</format>
-            </image>
-        <distortion>
-            <k1>0.0</k1>
-            <k2>0.0</k2>
-            <k3>0.0</k3>
-            <p1>0.0</p1>
-            <p2>0.0</p2>
-            <center>0.5 0.5</center>
-        </distortion>
-        </camera>
-        <plugin name="rgb_camera_plugin" filename="libgazebo_ros_camera.so">
-            <ros>   
-            <!-- <namespace>stereo</namespace> -->
-                <remapping>~/image_raw:=image_raw</remapping>
-            <remapping>~/camera_info:=camera_info</remapping>
-            </ros>
-        <!-- Set camera name. If empty, defaults to sensor name (i.e. "sensor_name") -->
-            <camera_name>rgb_camera</camera_name>
-            <!-- Set TF frame name. If empty, defaults to link name (i.e. "link_name") -->
-            <frame_name>RGB_camera_link</frame_name><hack_baseline>0.2</hack_baseline>
-        </plugin>
-    </sensor>
-    </gazebo>
-
-
-    <gazebo reference="D435_camera_link">
-        <sensor type="depth" name="D435_camera">
-            <plugin name="depth_camera" filename="libgazebo_ros_camera.so">
-                <frame_name>camera_optical_link</frame_name>
-            </plugin>
-            <always_on>true</always_on>
-            <update_rate>10</update_rate>
-            <camera name="camera">
-                <horizontal_fov>1.5009831567</horizontal_fov>
-                <image>
-                    <width>800</width>
-                    <height>600</height>
-                    <format>R8G8B8</format>
-                </image>
-                <distortion>
-                    <k1>0.0</k1>
-                    <k2>0.0</k2>
-                    <k3>0.0</k3>
-                    <p1>0.0</p1>
-                    <p2>0.0</p2>
-                    <center>0.5 0.5</center>
-                </distortion>
-            </camera>
-        </sensor>
-    </gazebo>
-
-
 
 
     <xacro:if value="$(arg USE_LIDAR)">
@@ -311,27 +319,6 @@
         <material>Gazebo/DarkGrey</material>
         <kp  value="50000.0"/>
         <kd  value="5000.0"/>
-    </gazebo>
-    <!-- 添加正确的ROS控制插件 -->
-    <gazebo>
-    <plugin name="gazebo_ros_control" filename="libgazebo_ros_control.so">
-        <robotNamespace>/</robotNamespace>
-        <controlPeriod>0.001</controlPeriod>
-        <robotParam>robot_description</robotParam>
-        <legacyModeNS>true</legacyModeNS>
-    </plugin>
-
-    <!-- 差分驱动插件示例 -->
-    <plugin name="differential_drive" filename="libgazebo_ros_diff_drive.so">
-        <ros>
-        <namespace>/</namespace>
-        </ros>
-        <command_topic>cmd_vel</command_topic>
-        <odometry_topic>odom</odometry_topic>
-        <wheel_separation>0.3</wheel_separation>
-        <wheel_diameter>0.1</wheel_diameter>
-        <publish_odom>true</publish_odom>
-    </plugin>
     </gazebo>
 
 </robot>
