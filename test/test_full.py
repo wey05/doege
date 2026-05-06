@@ -4,9 +4,12 @@ test_full.py — 综合测试流程
 调用 motion_list.py 中的 API，依次测试：站立、多种步态行走、姿态控制、
 预设动作、跳跃、横移、转弯等，最后趴下。
 """
+import os
 import sys
 import time
-sys.path.insert(0, '/home/mi-ultra-team')
+
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, PROJECT_ROOT)
 from motion_list import MotionLib, MotionMode, GaitId, MotionId, JumpId
 
 

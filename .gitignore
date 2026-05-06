@@ -1,0 +1,39 @@
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Python build artifacts
+build/
+dist/
+*.egg-info/
+*.egg
+
+# Test/coverage caches
+.pytest_cache/
+.coverage
+coverage.xml
+.mypy_cache/
+.ruff_cache/
+.tox/
+htmlcov/
+
+# Logs
+*.log
+log/
+logs/
+
+# ROS/Catkin build folders
+devel/
+install/
+
+# Editor/OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
