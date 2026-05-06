@@ -232,6 +232,7 @@ class Robot_Ctrl(object):
         self.rec_msg = robot_control_response_lcmt().decode(data)
         if self.rec_msg.order_process_bar >= 95:
             self.mode_ok = self.rec_msg.mode
+            self.gait_ok = self.rec_msg.gait_id
         else:
             self.mode_ok = 0
 
@@ -263,6 +264,9 @@ class Robot_Ctrl(object):
         while self.runing:
             self.send_lock.acquire()
             if self.delay_cnt > 20:
+                self.cmd_msg.life_count = (self.cmd_msg.life_count + 1) % 256
+                if self.cmd_msg.life_count > 127:
+                    self.cmd_msg.life_count -= 256
                 self.lc_s.publish("robot_control_cmd", self.cmd_msg.encode())
                 self.delay_cnt = 0
             self.delay_cnt += 1
@@ -448,7 +452,13 @@ class MotionLib(object):
 
     def strafe_right(self, distance_m, speed=0.15, gait_id=GaitId.TROT_MEDIUM):
         """右横移指定距离"""
-        self.strafe_left(-distance_m, speed, gait_id)
+        speed = min(speed, self.VEL_MAX_XY)
+        duration = abs(distance_m) / speed
+        t0 = time.time()
+        while time.time() - t0 < duration:
+            self.move(gait_id, vy=-speed)
+            time.sleep(0.05)
+        self.stop()
 
     def turn_left(self, angle_deg, yaw_rate=0.5, gait_id=GaitId.TROT_MEDIUM):
         """左转指定角度"""
@@ -475,36 +485,58 @@ class MotionLib(object):
 
         Args:
             rpy: [roll, pitch, yaw] rad
-            pos: [x, y, z] m，z 为身体高度
+            pos: [x, y, z] m，质心位置偏移量（默认 [0,0,0]）
             duration: 执行时间 ms
         """
         if rpy is None:
             rpy = [0.0, 0.0, 0.0]
-        if pos is None:
-            pos = [0.0, 0.0, 0.25]
         self.msg.mode = MotionMode.POSE_CTRL
         self.msg.gait_id = 0
         self.msg.rpy_des = rpy
-        self.msg.pos_des = pos
         self.msg.duration = duration
+        if pos is not None:
+            self.msg.pos_des = pos
+        if duration > 0:
+            self.msg.contact = 0x0F
         self.msg.life_count += 1
         self.ctrl.Send_cmd(self.msg)
-        time.sleep(duration / 1000.0 + 0.1)
+        if duration > 0:
+            time.sleep(duration / 1000.0 + 0.1)
 
     def set_height(self, z):
-        """设置身体高度 m (0.1~0.32)"""
+        """设置身体高度 m (0.1~0.32)，使用 gait_id=5 (AMBLE)"""
         z = max(self.POS_Z_MIN, min(self.POS_Z_MAX, z))
-        self.set_pose(rpy=[0.0, 0.0, 0.0], pos=[0.0, 0.0, z])
+        self.msg.mode = MotionMode.POSE_CTRL
+        self.msg.gait_id = 5
+        self.msg.rpy_des = [0.0, 0.0, 0.0]
+        self.msg.pos_des = [0.0, 0.0, z]
+        self.msg.duration = 400
+        self.msg.contact = 0x0F
+        self.msg.life_count += 1
+        self.ctrl.Send_cmd(self.msg)
+        time.sleep(1.0)
 
     def head_up(self, pitch=0.3):
-        """抬头"""
+        """抬头 (pitch 正值 = 头部抬起)"""
         pitch = min(pitch, self.RPY_MAX)
-        self.set_pose(rpy=[0.0, pitch, 0.0], duration=500)
+        self.msg.mode = MotionMode.POSE_CTRL
+        self.msg.gait_id = 0
+        self.msg.rpy_des = [0.0, pitch, 0.0]
+        self.msg.duration = 500
+        self.msg.life_count += 1
+        self.ctrl.Send_cmd(self.msg)
+        time.sleep(0.5)
 
     def head_down(self, pitch=0.3):
-        """低头"""
+        """低头 (pitch 负值 = 头部低下)"""
         pitch = min(pitch, self.RPY_MAX)
-        self.set_pose(rpy=[0.0, -pitch, 0.0], duration=500)
+        self.msg.mode = MotionMode.POSE_CTRL
+        self.msg.gait_id = 0
+        self.msg.rpy_des = [0.0, -pitch, 0.0]
+        self.msg.duration = 300
+        self.msg.life_count += 1
+        self.ctrl.Send_cmd(self.msg)
+        time.sleep(0.3)
 
     # ----------------------------------------------------------
     # 预设动作 (mode=62) — 阻塞等待完成
