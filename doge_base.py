@@ -4,6 +4,13 @@ doge_base.py - CyberDog 基础运动控制库
 封装 LCM 通信、相机订阅、基础运动指令（站立、左转、右转、直行、后退）
 可被其他脚本 import 作为头文件使用
 """
+import os
+import sys
+
+CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
+if CURRENT_DIR not in sys.path:
+    sys.path.insert(0, CURRENT_DIR)
+
 import rclpy
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, QoSReliabilityPolicy, QoSHistoryPolicy

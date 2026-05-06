@@ -11,8 +11,15 @@ doge_step5.py - 第五赛段（独木桥）识别驱动版本
   3) 根据桥面黑色区域变化 + 桥上最短行进时间触发终点前跳下。
 """
 
+import os
+import sys
 import time
 from threading import Lock
+
+CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
+PROJECT_ROOT = os.path.dirname(CURRENT_DIR)
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
 
 import cv2
 import numpy as np
