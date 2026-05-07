@@ -20,6 +20,7 @@ motion_list.py - CyberDog 运动控制完整封装库
 """
 import lcm
 import sys
+import os
 import time
 import math
 from threading import Thread, Lock
@@ -27,6 +28,7 @@ from threading import Thread, Lock
 sys.path.insert(0, '/home/cyberdog_sim/src/cyberdog_locomotion/common/lcm_type/lcm')
 from robot_control_cmd_lcmt import robot_control_cmd_lcmt
 from robot_control_response_lcmt import robot_control_response_lcmt
+from file_send_lcmt import file_send_lcmt
 
 
 # ============================================================
@@ -422,6 +424,156 @@ class MotionLib(object):
         self.move(GaitId.PACE, vx, vy, wz, **kwargs)
 
     # ----------------------------------------------------------
+    # 弯曲腿前进 (趴着走) — 自定义步态
+    # ----------------------------------------------------------
+
+    def crawl_forward(self, vx=0.15, duration=0, **kwargs):
+        """
+        弯曲腿前进 (趴着走) - 使用低位踱步步态
+
+        直接用 locomotion 模式，持续发送低高度 + 大前倾。
+        身体高度 0.1m + 前倾 -0.35 rad ≈ 实际趴得很低。
+
+        Args:
+            vx: 前进速度 m/s，默认 0.15 (较慢)
+            duration: 持续时间 ms，0=持续直到新指令
+        """
+        self.move(GaitId.TROT_MEDIUM, vx=vx, height=0.1, step_h=0.015,
+                  rpy=[0.0, -0.35, 0.0], duration=duration, **kwargs)
+
+    def crawl_forward_distance(self, distance_m, speed=0.15):
+        """
+        弯曲腿前进指定距离
+
+        Args:
+            distance_m: 前进距离 m
+            speed: 前进速度 m/s，默认 0.15
+        """
+        speed = min(speed, self.VEL_MAX_XY)
+        duration = abs(distance_m) / speed
+        sign = 1 if distance_m >= 0 else -1
+        t0 = time.time()
+        while time.time() - t0 < duration:
+            self.move(GaitId.TROT_MEDIUM, vx=sign * speed, height=0.1,
+                      step_h=0.015, rpy=[0.0, -0.35, 0.0])
+            time.sleep(0.05)
+        self.stop()
+
+    def crawl_walk(self, duration_s=10.0):
+        """
+        弯曲腿前进 (趴着走) - 使用自定义步态
+
+        使用 mode=62, gait_id=110 自定义步态，保持低姿态前进。
+        通过 TOML 文件定义步态，不需要在 POSE_CTRL 和 LOCOMOTION 之间切换。
+
+        Args:
+            duration_s: 执行时间 (秒)，默认 10 秒
+        """
+        import toml
+        import copy
+        import math
+
+        # 步态文件路径
+        gait_dir = '/home/doege/docs/loco_hl_example/customized_gait_bent_walk'
+        params_file = os.path.join(gait_dir, 'Gait_Params_bent_walk.toml')
+        def_file = os.path.join(gait_dir, 'Gait_Def_bent_walk.toml')
+        list_file = os.path.join(gait_dir, 'Usergait_List_bent_walk.toml')
+
+        # 创建 file_send_lcmt 消息
+        usergait_msg = file_send_lcmt()
+
+        # 读取并映射步态参数
+        robot_cmd = {
+            'mode': 0, 'gait_id': 0, 'contact': 0, 'life_count': 0,
+            'vel_des': [0.0, 0.0, 0.0],
+            'rpy_des': [0.0, 0.0, 0.0],
+            'pos_des': [0.0, 0.0, 0.0],
+            'acc_des': [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            'ctrl_point': [0.0, 0.0, 0.0],
+            'foot_pose': [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            'step_height': [0.0, 0.0],
+            'value': 0, 'duration': 0
+        }
+
+        steps = toml.load(params_file)
+        full_steps = {'step': [robot_cmd]}
+        k = 0
+        for i in steps['step']:
+            cmd = copy.deepcopy(robot_cmd)
+            cmd['duration'] = i['duration']
+            if i['type'] == 'usergait':
+                cmd['mode'] = 11
+                cmd['gait_id'] = 110
+                cmd['vel_des'] = i['body_vel_des']
+                cmd['rpy_des'] = i['body_pos_des'][0:3]
+                cmd['pos_des'] = i['body_pos_des'][3:6]
+                cmd['foot_pose'][0:2] = i['landing_pos_des'][0:2]
+                cmd['foot_pose'][2:4] = i['landing_pos_des'][3:5]
+                cmd['foot_pose'][4:6] = i['landing_pos_des'][6:8]
+                cmd['ctrl_point'][0:2] = i['landing_pos_des'][9:11]
+                cmd['step_height'][0] = math.ceil(i['step_height'][0] * 1e3) + math.ceil(i['step_height'][1] * 1e3) * 1e3
+                cmd['step_height'][1] = math.ceil(i['step_height'][2] * 1e3) + math.ceil(i['step_height'][3] * 1e3) * 1e3
+                cmd['acc_des'] = i['weight']
+                cmd['value'] = i['use_mpc_traj']
+                cmd['contact'] = math.floor(i['landing_gain'] * 1e1)
+                cmd['ctrl_point'][2] = i['mu']
+            if k == 0:
+                full_steps['step'] = [cmd]
+            else:
+                full_steps['step'].append(cmd)
+            k += 1
+
+        # 写入映射后的完整参数文件
+        full_params_file = os.path.join(gait_dir, 'Gait_Params_bent_walk_full.toml')
+        with open(full_params_file, 'w') as f:
+            f.write("# Gait Params\n")
+            f.writelines(toml.dumps(full_steps))
+
+        # 发送步态定义文件
+        with open(def_file, 'r') as f:
+            usergait_msg.data = f.read()
+            self.ctrl.lc_s.publish("user_gait_file", usergait_msg.encode())
+        time.sleep(0.5)
+
+        # 发送步态参数文件
+        with open(full_params_file, 'r') as f:
+            usergait_msg.data = f.read()
+            self.ctrl.lc_s.publish("user_gait_file", usergait_msg.encode())
+        time.sleep(0.1)
+
+        # 按 Usergait_List 发送执行序列
+        list_steps = toml.load(list_file)
+        for step in list_steps['step']:
+            self.msg.mode = step['mode']
+            self.msg.value = step['value']
+            self.msg.contact = step['contact']
+            self.msg.gait_id = step['gait_id']
+            self.msg.duration = step['duration']
+            self.msg.life_count += 1
+            for i in range(3):
+                self.msg.vel_des[i] = step['vel_des'][i]
+                self.msg.rpy_des[i] = step['rpy_des'][i]
+                self.msg.pos_des[i] = step['pos_des'][i]
+                self.msg.acc_des[i] = step['acc_des'][i]
+                self.msg.acc_des[i + 3] = step['acc_des'][i + 3]
+                self.msg.foot_pose[i] = step['foot_pose'][i]
+                self.msg.ctrl_point[i] = step['ctrl_point'][i]
+            for i in range(2):
+                self.msg.step_height[i] = step['step_height'][i]
+            self.ctrl.Send_cmd(self.msg)
+            time.sleep(0.1)
+
+        # 心跳维持指定时长
+        heartbeat_count = int(duration_s / 0.2)
+        for _ in range(heartbeat_count):
+            self.ctrl.Send_cmd(self.msg)
+            time.sleep(0.2)
+
+        # 清理临时文件
+        if os.path.exists(full_params_file):
+            os.remove(full_params_file)
+
+    # ----------------------------------------------------------
     # 距离/角度行走 — 阻塞
     # ----------------------------------------------------------
 
@@ -787,6 +939,16 @@ def lie_down():
     _get_motion().lie_down()
 
 
+def crawl_forward(vx=0.15, duration=0):
+    """弯曲腿前进 (趴着走)"""
+    _get_motion().crawl_forward(vx, duration)
+
+
+def crawl_walk(duration_s=10.0):
+    """弯曲腿前进 (趴着走) - 使用自定义步态"""
+    _get_motion().crawl_walk(duration_s)
+
+
 def stop():
     """停止行走"""
     _get_motion().stop()
@@ -801,36 +963,42 @@ if __name__ == '__main__':
 
     try:
         # 1. 站立
-        print(">>> [1/7] 站立")
+        print(">>> [1/8] 站立")
         motion.stand_up()
 
         # 2. 中速踱步前进 3 秒
-        print(">>> [2/7] 中速踱步前进 3秒")
+        print(">>> [2/8] 中速踱步前进 3秒")
         motion.trot_medium(vx=0.3)
         time.sleep(3.0)
         motion.stop()
 
-        # 3. 抬头低头
-        print(">>> [3/7] 抬头/低头")
+        # 3. 弯曲腿前进 (趴着走) 3 秒
+        print(">>> [3/8] 弯曲腿前进 3秒")
+        motion.crawl_forward(vx=0.15)
+        time.sleep(3.0)
+        motion.stop()
+
+        # 4. 抬头低头
+        print(">>> [4/8] 抬头/低头")
         motion.head_up(0.3)
         motion.head_down(0.3)
 
-        # 4. 伸懒腰
-        print(">>> [4/7] 伸懒腰")
+        # 5. 伸懒腰
+        print(">>> [5/8] 伸懒腰")
         motion.stretch()
 
-        # 5. 芭蕾舞
-        print(">>> [5/7] 芭蕾舞")
+        # 6. 芭蕾舞
+        print(">>> [6/8] 芭蕾舞")
         motion.ballet()
 
-        # 6. 快速小跑 2 秒
-        print(">>> [6/7] 快速小跑 2秒")
+        # 7. 快速小跑 2 秒
+        print(">>> [7/8] 快速小跑 2秒")
         motion.trot_fast(vx=1.0)
         time.sleep(2.0)
         motion.stop()
 
-        # 7. 趴下
-        print(">>> [7/7] 趴下")
+        # 8. 趴下
+        print(">>> [8/8] 趴下")
         motion.lie_down()
 
         print(">>> 演示完成")

@@ -1,0 +1,57 @@
+# Gait Params for bent-leg crawl walk (safe for Gazebo)
+
+# Step 1: FR+RL swinging forward
+[[step]]
+type            = "usergait"
+body_vel_des    = [0.1, 0.0, 0.0]
+body_pos_des    = [0.0, -0.15, 0.0, 0.0, 0.0, 0.15]
+landing_pos_des = [0.02, 0.0, 0.0,  0.0, 0.0, 0.0,  0.0, 0.0, 0.0,  0.02, 0.0, 0.0]
+step_height     = [0.02, 0.01, 0.01, 0.02]
+weight          = [10.0, 10.0, 10.0, 50.0, 50.0, 10.0]
+use_mpc_traj    = 0
+mu              = 0.40
+landing_gain    = 1.0
+gait_id         = 110
+duration        = 360
+
+# Step 2: FL+RR swinging forward
+[[step]]
+type            = "usergait"
+body_vel_des    = [0.1, 0.0, 0.0]
+body_pos_des    = [0.0, -0.15, 0.0, 0.0, 0.0, 0.15]
+landing_pos_des = [0.0, 0.0, 0.0,  0.02, 0.0, 0.0,  0.02, 0.0, 0.0,  0.0, 0.0, 0.0]
+step_height     = [0.01, 0.02, 0.02, 0.01]
+weight          = [10.0, 10.0, 10.0, 50.0, 50.0, 10.0]
+use_mpc_traj    = 0
+mu              = 0.40
+landing_gain    = 1.0
+gait_id         = 110
+duration        = 360
+
+# Step 3: FR+RL swinging forward (repeat)
+[[step]]
+type            = "usergait"
+body_vel_des    = [0.1, 0.0, 0.0]
+body_pos_des    = [0.0, -0.15, 0.0, 0.0, 0.0, 0.15]
+landing_pos_des = [0.02, 0.0, 0.0,  0.0, 0.0, 0.0,  0.0, 0.0, 0.0,  0.02, 0.0, 0.0]
+step_height     = [0.02, 0.01, 0.01, 0.02]
+weight          = [10.0, 10.0, 10.0, 50.0, 50.0, 10.0]
+use_mpc_traj    = 0
+mu              = 0.40
+landing_gain    = 1.0
+gait_id         = 110
+duration        = 360
+
+# Step 4: FL+RR swinging forward (repeat)
+[[step]]
+type            = "usergait"
+body_vel_des    = [0.1, 0.0, 0.0]
+body_pos_des    = [0.0, -0.15, 0.0, 0.0, 0.0, 0.15]
+landing_pos_des = [0.0, 0.0, 0.0,  0.02, 0.0, 0.0,  0.02, 0.0, 0.0,  0.0, 0.0, 0.0]
+step_height     = [0.01, 0.02, 0.02, 0.01]
+weight          = [10.0, 10.0, 10.0, 50.0, 50.0, 10.0]
+use_mpc_traj    = 0
+mu              = 0.40
+landing_gain    = 1.0
+gait_id         = 110
+duration        = 360

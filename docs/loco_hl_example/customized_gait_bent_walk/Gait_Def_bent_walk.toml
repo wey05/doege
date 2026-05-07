@@ -1,0 +1,41 @@
+# Gait Def for bent-leg crawl walk (trot pattern, low stance)
+
+# Phase 1: All stance (stable base)
+[[section]]
+contact  = [1, 1, 1, 1]
+duration = 6
+
+# Phase 2: FR+RL swing forward (diagonal 1)
+[[section]]
+contact  = [0, 1, 1, 0]
+duration = 6
+
+# Phase 3: All stance
+[[section]]
+contact  = [1, 1, 1, 1]
+duration = 6
+
+# Phase 4: FL+RR swing forward (diagonal 2)
+[[section]]
+contact  = [1, 0, 0, 1]
+duration = 6
+
+# Phase 5: All stance
+[[section]]
+contact  = [1, 1, 1, 1]
+duration = 6
+
+# Phase 6: FR+RL swing forward (diagonal 1 repeat)
+[[section]]
+contact  = [0, 1, 1, 0]
+duration = 6
+
+# Phase 7: All stance
+[[section]]
+contact  = [1, 1, 1, 1]
+duration = 6
+
+# Phase 8: FL+RR swing forward (diagonal 2 repeat)
+[[section]]
+contact  = [1, 0, 0, 1]
+duration = 6
