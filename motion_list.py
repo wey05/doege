@@ -843,13 +843,19 @@ class MotionLib(object):
     # 跳跃动作 (mode=16) — 阻塞等待完成
     # ----------------------------------------------------------
 
-    def jump(self, jump_id):
-        """执行指定跳跃 (mode=16)，阻塞等待完成"""
+    def jump(self, jump_id, wait_s=3.0):
+        """执行指定跳跃 (mode=16)，等待固定时间后恢复站立
+
+        Args:
+            jump_id: 跳跃动作 ID，如 JumpId.X_POS_60
+            wait_s: 跳跃等待时间秒，默认 3.0
+        """
         self.msg.mode = MotionMode.JUMP_3D
         self.msg.gait_id = jump_id
         self.msg.life_count += 1
         self.ctrl.Send_cmd(self.msg)
-        self.ctrl.Wait_finish_blocking(MotionMode.JUMP_3D, jump_id)
+        time.sleep(wait_s)
+        self.stand_up()
 
     def jump_forward(self):
         """前跳 (gait_id=1, x+60)"""
