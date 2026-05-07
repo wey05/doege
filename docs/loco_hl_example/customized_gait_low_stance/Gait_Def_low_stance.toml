@@ -1,0 +1,92 @@
+# Gait Def for low stance trot (bent legs, low posture)
+# Based on mode=11, gait_id=3 (TROT_MEDIUM) but with legs bent and body lowered
+# Contact pattern: trot diagonal (FR+RL then FL+RR)
+
+# Cycle 1
+# Phase 1: All stance (stable base)
+[[section]]
+contact  = [1, 1, 1, 1]
+duration = 6
+
+# Phase 2: FR+RL swing forward (diagonal 1)
+[[section]]
+contact  = [0, 1, 1, 0]
+duration = 6
+
+# Phase 3: All stance (transition)
+[[section]]
+contact  = [1, 1, 1, 1]
+duration = 6
+
+# Phase 4: FL+RR swing forward (diagonal 2)
+[[section]]
+contact  = [1, 0, 0, 1]
+duration = 6
+
+# Cycle 2
+[[section]]
+contact  = [1, 1, 1, 1]
+duration = 6
+
+[[section]]
+contact  = [0, 1, 1, 0]
+duration = 6
+
+[[section]]
+contact  = [1, 1, 1, 1]
+duration = 6
+
+[[section]]
+contact  = [1, 0, 0, 1]
+duration = 6
+
+# Cycle 3
+[[section]]
+contact  = [1, 1, 1, 1]
+duration = 6
+
+[[section]]
+contact  = [0, 1, 1, 0]
+duration = 6
+
+[[section]]
+contact  = [1, 1, 1, 1]
+duration = 6
+
+[[section]]
+contact  = [1, 0, 0, 1]
+duration = 6
+
+# Cycle 4
+[[section]]
+contact  = [1, 1, 1, 1]
+duration = 6
+
+[[section]]
+contact  = [0, 1, 1, 0]
+duration = 6
+
+[[section]]
+contact  = [1, 1, 1, 1]
+duration = 6
+
+[[section]]
+contact  = [1, 0, 0, 1]
+duration = 6
+
+# Cycle 5
+[[section]]
+contact  = [1, 1, 1, 1]
+duration = 6
+
+[[section]]
+contact  = [0, 1, 1, 0]
+duration = 6
+
+[[section]]
+contact  = [1, 1, 1, 1]
+duration = 6
+
+[[section]]
+contact  = [1, 0, 0, 1]
+duration = 6

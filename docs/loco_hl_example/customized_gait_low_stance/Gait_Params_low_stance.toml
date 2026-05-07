@@ -1,0 +1,142 @@
+# Gait Params for low stance trot (bent legs, low posture)
+# Key: body_pos_des z=0.12 (low), pitch=-0.15 (bent legs)
+
+# Step 1: FR+RL swinging forward (diagonal 1)
+[[step]]
+type            = "usergait"
+body_vel_des    = [0.15, 0.0, 0.0]
+body_pos_des    = [0.0, 0.0, 0.0, 0.0, 0.0, -0.1]
+landing_pos_des = [0.02, 0.0, 0.0,  0.0, 0.0, 0.0,  0.0, 0.0, 0.0,  0.02, 0.0, 0.0]
+step_height     = [0.025, 0.01, 0.01, 0.025]
+weight          = [10.0, 10.0, 10.0, 50.0, 50.0, 10.0]
+use_mpc_traj    = 0
+mu              = 0.40
+landing_gain    = 1.0
+gait_id         = 110
+duration        = 360
+
+# Step 2: FL+RR swinging forward (diagonal 2)
+[[step]]
+type            = "usergait"
+body_vel_des    = [0.15, 0.0, 0.0]
+body_pos_des    = [0.0, 0.0, 0.0, 0.0, 0.0, -0.1]
+landing_pos_des = [0.0, 0.0, 0.0,  0.02, 0.0, 0.0,  0.02, 0.0, 0.0,  0.0, 0.0, 0.0]
+step_height     = [0.01, 0.025, 0.025, 0.01]
+weight          = [10.0, 10.0, 10.0, 50.0, 50.0, 10.0]
+use_mpc_traj    = 0
+mu              = 0.40
+landing_gain    = 1.0
+gait_id         = 110
+duration        = 360
+
+# Step 3: FR+RL swinging forward (repeat cycle 2)
+[[step]]
+type            = "usergait"
+body_vel_des    = [0.15, 0.0, 0.0]
+body_pos_des    = [0.0, 0.0, 0.0, 0.0, 0.0, -0.1]
+landing_pos_des = [0.02, 0.0, 0.0,  0.0, 0.0, 0.0,  0.0, 0.0, 0.0,  0.02, 0.0, 0.0]
+step_height     = [0.025, 0.01, 0.01, 0.025]
+weight          = [10.0, 10.0, 10.0, 50.0, 50.0, 10.0]
+use_mpc_traj    = 0
+mu              = 0.40
+landing_gain    = 1.0
+gait_id         = 110
+duration        = 360
+
+# Step 4: FL+RR swinging forward (repeat cycle 2)
+[[step]]
+type            = "usergait"
+body_vel_des    = [0.15, 0.0, 0.0]
+body_pos_des    = [0.0, 0.0, 0.0, 0.0, 0.0, -0.1]
+landing_pos_des = [0.0, 0.0, 0.0,  0.02, 0.0, 0.0,  0.02, 0.0, 0.0,  0.0, 0.0, 0.0]
+step_height     = [0.01, 0.025, 0.025, 0.01]
+weight          = [10.0, 10.0, 10.0, 50.0, 50.0, 10.0]
+use_mpc_traj    = 0
+mu              = 0.40
+landing_gain    = 1.0
+gait_id         = 110
+duration        = 360
+
+# Step 5: FR+RL swinging forward (repeat cycle 3)
+[[step]]
+type            = "usergait"
+body_vel_des    = [0.15, 0.0, 0.0]
+body_pos_des    = [0.0, 0.0, 0.0, 0.0, 0.0, -0.1]
+landing_pos_des = [0.02, 0.0, 0.0,  0.0, 0.0, 0.0,  0.0, 0.0, 0.0,  0.02, 0.0, 0.0]
+step_height     = [0.025, 0.01, 0.01, 0.025]
+weight          = [10.0, 10.0, 10.0, 50.0, 50.0, 10.0]
+use_mpc_traj    = 0
+mu              = 0.40
+landing_gain    = 1.0
+gait_id         = 110
+duration        = 360
+
+# Step 6: FL+RR swinging forward (repeat cycle 3)
+[[step]]
+type            = "usergait"
+body_vel_des    = [0.15, 0.0, 0.0]
+body_pos_des    = [0.0, 0.0, 0.0, 0.0, 0.0, -0.1]
+landing_pos_des = [0.0, 0.0, 0.0,  0.02, 0.0, 0.0,  0.02, 0.0, 0.0,  0.0, 0.0, 0.0]
+step_height     = [0.01, 0.025, 0.025, 0.01]
+weight          = [10.0, 10.0, 10.0, 50.0, 50.0, 10.0]
+use_mpc_traj    = 0
+mu              = 0.40
+landing_gain    = 1.0
+gait_id         = 110
+duration        = 360
+
+# Step 7: FR+RL swinging forward (repeat cycle 4)
+[[step]]
+type            = "usergait"
+body_vel_des    = [0.15, 0.0, 0.0]
+body_pos_des    = [0.0, 0.0, 0.0, 0.0, 0.0, -0.1]
+landing_pos_des = [0.02, 0.0, 0.0,  0.0, 0.0, 0.0,  0.0, 0.0, 0.0,  0.02, 0.0, 0.0]
+step_height     = [0.025, 0.01, 0.01, 0.025]
+weight          = [10.0, 10.0, 10.0, 50.0, 50.0, 10.0]
+use_mpc_traj    = 0
+mu              = 0.40
+landing_gain    = 1.0
+gait_id         = 110
+duration        = 360
+
+# Step 8: FL+RR swinging forward (repeat cycle 4)
+[[step]]
+type            = "usergait"
+body_vel_des    = [0.15, 0.0, 0.0]
+body_pos_des    = [0.0, 0.0, 0.0, 0.0, 0.0, -0.1]
+landing_pos_des = [0.0, 0.0, 0.0,  0.02, 0.0, 0.0,  0.02, 0.0, 0.0,  0.0, 0.0, 0.0]
+step_height     = [0.01, 0.025, 0.025, 0.01]
+weight          = [10.0, 10.0, 10.0, 50.0, 50.0, 10.0]
+use_mpc_traj    = 0
+mu              = 0.40
+landing_gain    = 1.0
+gait_id         = 110
+duration        = 360
+
+# Step 9: FR+RL swinging forward (repeat cycle 5)
+[[step]]
+type            = "usergait"
+body_vel_des    = [0.15, 0.0, 0.0]
+body_pos_des    = [0.0, 0.0, 0.0, 0.0, 0.0, -0.1]
+landing_pos_des = [0.02, 0.0, 0.0,  0.0, 0.0, 0.0,  0.0, 0.0, 0.0,  0.02, 0.0, 0.0]
+step_height     = [0.025, 0.01, 0.01, 0.025]
+weight          = [10.0, 10.0, 10.0, 50.0, 50.0, 10.0]
+use_mpc_traj    = 0
+mu              = 0.40
+landing_gain    = 1.0
+gait_id         = 110
+duration        = 360
+
+# Step 10: FL+RR swinging forward (repeat cycle 5)
+[[step]]
+type            = "usergait"
+body_vel_des    = [0.15, 0.0, 0.0]
+body_pos_des    = [0.0, 0.0, 0.0, 0.0, 0.0, -0.1]
+landing_pos_des = [0.0, 0.0, 0.0,  0.02, 0.0, 0.0,  0.02, 0.0, 0.0,  0.0, 0.0, 0.0]
+step_height     = [0.01, 0.025, 0.025, 0.01]
+weight          = [10.0, 10.0, 10.0, 50.0, 50.0, 10.0]
+use_mpc_traj    = 0
+mu              = 0.40
+landing_gain    = 1.0
+gait_id         = 110
+duration        = 360
