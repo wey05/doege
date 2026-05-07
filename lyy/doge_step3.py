@@ -46,9 +46,9 @@ class Stage3Navigator(DogeBase):
         self.track_result = None
         self.track_lock = Lock()
 
-        self.base_speed = 0.24
-        self.min_speed = 0.09
-        self.max_speed = 0.30
+        self.base_speed = 0.35
+        self.min_speed = 0.15
+        self.max_speed = 0.50
 
         self.lost_line_count = 0
         self.lost_line_threshold = 22
@@ -97,11 +97,11 @@ class Stage3Navigator(DogeBase):
 
     def _send_motion(self, vx, wz):
         self.lcm_msg.mode = 11
-        self.lcm_msg.gait_id = 3
+        self.lcm_msg.gait_id = 10  # TROT_FAST 快速小跑
         self.lcm_msg.vel_des = [vx, 0.0, wz]
         self.lcm_msg.pos_des = [0.0, 0.0, 0.2]
-        self.lcm_msg.step_height = [0.12, 0.12]
-        self.lcm_msg.rpy_des = [-0.2, -0.4, 0.0]
+        self.lcm_msg.step_height = [0.06, 0.06]  # 快速步态用较小抬腿高度
+        self.lcm_msg.rpy_des = [-0.15, -0.3, 0.0]  # 减小前倾适配快速步态
         self.lcm_msg.value = 2
         self.lcm_msg.life_count += 1
         self.lcm_ctrl.Send_cmd(self.lcm_msg)
