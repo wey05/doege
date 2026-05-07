@@ -67,7 +67,8 @@ class Stage5BridgeNavigator(DogeBase):
         self.junction2_turn_done = False
         self.force_turn_duration_s = 3.0
         self.force_turn_wz = 0.55
-        self.force_turn_wz_right = -0.55  # 第二个弯道是右转
+        self.force_turn_duration_s_right = 3.0  # 第二个弯道的转向时长（如果转向角度不够可以调大这个或下面的角速度）
+        self.force_turn_wz_right = -0.65  # 第二个弯道是右转，调大角速度加强转向
         self.force_turn_vx = 0.00  # 原地转向，不往前拱
 
         # 可调参数：实测时主要改这组
@@ -78,7 +79,7 @@ class Stage5BridgeNavigator(DogeBase):
 
         # 倾斜桥面抗侧滑补偿（抵抗因为侧坡导致的重力滑移和车身偏航打转）
         self.base_bridge_roll = 0.0
-        self.bridge_vy_comp = 0.030  # 独木桥第二段的侧向平移速度（负为右，正为左，视滑落方向调节）
+        self.bridge_vy_comp = 0.03  # 独木桥第二段的侧向平移速度（负为右，正为左，视滑落方向调节）
         self.max_bridge_roll_comp = 0.05
 
         self.min_bridge_time_before_jump = 8.0
@@ -221,7 +222,7 @@ class Stage5BridgeNavigator(DogeBase):
         roll_cmd = np.clip(self.base_bridge_roll + roll_comp, -0.08, 0.08)
         
         # 侧坡打滑补偿（蟹行）：仅在通过第一个弯道后，且未到达第二个弯道前（即第二段倾斜桥面）才开启蟹行
-        vy_cmd = 0.030 if (self.junction_turn_done and not self.junction2_turn_done and self.state == 'ON_BRIDGE') else 0.0
+        vy_cmd = 0.03 if (self.junction_turn_done and not self.junction2_turn_done and self.state == 'ON_BRIDGE') else 0.0
 
         elapsed = time.time() - self.state_start_time
         now = time.time()
@@ -277,7 +278,7 @@ class Stage5BridgeNavigator(DogeBase):
         elif self.state == 'FORCE_RIGHT_TURN_2':
             self._send_motion(self.force_turn_vx, self.force_turn_wz_right, vy=0.0, gait_id=27, step_h=(0.05, 0.05), rpy=(-0.02, -0.08, 0.0))
             
-            if elapsed > self.force_turn_duration_s:
+            if elapsed > self.force_turn_duration_s_right:
                 self.junction2_turn_done = True
                 self.bridge_travel_m = 0.0
                 self._change_state('ON_BRIDGE')
