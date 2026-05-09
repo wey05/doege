@@ -161,7 +161,7 @@ class Stage3Navigator(Node):
 
         elapsed = time.time() - self.start_time
         conf = tr['confidence']
-        steer = np.clip(tr['steer'], -0.25, 0.25)
+        steer = np.clip(tr['steer'], -0.8, 0.8)
         line_type = tr['line_type']
 
         if conf > 0.20 and line_type in ('dashed', 'partial_dashed'):
@@ -180,8 +180,8 @@ class Stage3Navigator(Node):
             self.lost_line_count = 0
             self.last_good_steer = steer
 
-            curve_penalty = min(0.55, abs(tr['curvature']) * 65)
-            heading_penalty = min(0.35, abs(tr['heading_error']) / 35.0)
+            curve_penalty = min(0.40, abs(tr['curvature']) * 30)
+            heading_penalty = min(0.25, abs(tr['heading_error']) / 60.0)
             speed = self.max_speed * (1.0 - curve_penalty - heading_penalty)
             speed = float(np.clip(speed, self.min_speed, self.max_speed))
 
@@ -193,7 +193,7 @@ class Stage3Navigator(Node):
             if self.lost_line_count <= self.lost_line_threshold:
                 recovery_ratio = 1.0 - (self.lost_line_count / self.lost_line_threshold)
                 recovery_steer = self.last_good_steer * max(0.25, recovery_ratio)
-                self._send_motion(0.08, recovery_steer)
+                self._send_motion(0.25, recovery_steer)
             else:
                 if self.exit_candidate and elapsed > 8.0:
                     self.get_logger().info(
@@ -204,8 +204,8 @@ class Stage3Navigator(Node):
                     self.task_done = True
                     return
 
-                search_turn = 0.12 if self.last_good_steer >= 0 else -0.12
-                self._send_motion(0.05, search_turn)
+                search_turn = 0.25 if self.last_good_steer >= 0 else -0.25
+                self._send_motion(0.15, search_turn)
 
         if self.get_clock().now().nanoseconds % int(1e9) < 50000000:
             status = "TRACK" if conf > 0.14 else "LOST"
