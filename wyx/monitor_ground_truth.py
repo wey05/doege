@@ -42,6 +42,7 @@ class GroundTruthMonitor(object):
         self.position = [0.0, 0.0, 0.0]  # 真实位置 [x, y, z]
         self.quaternion = [1.0, 0.0, 0.0, 0.0]  # 真实四元数 [w, x, y, z]
         self.rpy = [0.0, 0.0, 0.0]  # 真实欧拉角 [roll, pitch, yaw]
+        self.yaw = 0.0  # 从四元数计算的偏航角，范围 [-pi, pi]
         self.velocity = [0.0, 0.0, 0.0]  # 真实速度 [vx, vy, vz]
         self.velocity_body = [0.0, 0.0, 0.0]  # 机体坐标系速度
         self.rotation_matrix = [[1,0,0],[0,1,0],[0,0,1]]  # 旋转矩阵
@@ -63,6 +64,16 @@ class GroundTruthMonitor(object):
         self.msg_count = 0
         self.last_time = time.time()
 
+    @staticmethod
+    def _yaw_from_quat(quat):
+        """从四元数计算偏航角，范围 [-pi, pi]，无跳变
+        
+        四元数格式: [w, x, y, z]
+        yaw = atan2(2*(w*z + x*y), 1 - 2*(y*y + z*z))
+        """
+        w, x, y, z = quat
+        return math.atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z))
+
     def _msg_handler(self, channel, data):
         """LCM 消息处理回调"""
         msg = simulator_lcmt.decode(data)
@@ -72,6 +83,7 @@ class GroundTruthMonitor(object):
             self.position = list(msg.p)
             self.quaternion = list(msg.quat)
             self.rpy = list(msg.rpy)
+            self.yaw = self._yaw_from_quat(self.quaternion)
             
             # 速度
             self.velocity = list(msg.v)
@@ -233,14 +245,14 @@ class GroundTruthMonitor(object):
             return [math.degrees(a) for a in self.rpy]
 
     def get_yaw(self):
-        """获取偏航角 (弧度)"""
+        """获取偏航角 (弧度, 从四元数计算, 范围 [-pi, pi])"""
         with self.data_lock:
-            return self.rpy[2]
+            return self.yaw
 
     def get_yaw_deg(self):
-        """获取偏航角 (度)"""
+        """获取偏航角 (度, 从四元数计算, 范围 [-180, 180])"""
         with self.data_lock:
-            return math.degrees(self.rpy[2])
+            return math.degrees(self.yaw)
 
     def get_pitch(self):
         """获取俯仰角 (弧度)"""
