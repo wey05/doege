@@ -144,8 +144,6 @@ class GoToGoal(object):
         if verbose:
             print(f">>> 导航至目标: ({target_x:.2f}, {target_y:.2f})")
 
-        turn_direction = None
-
         while True:
             x, y, yaw = self._read_state()
 
@@ -161,16 +159,17 @@ class GoToGoal(object):
                 return True
 
             heading_error = normalize_angle(target_angle - yaw)
+            raw_diff = target_angle - yaw
 
             if abs(heading_error) > self.heading_threshold:
-                if turn_direction is None:
-                    turn_direction = 1 if heading_error > 0 else -1
-
+                if abs(raw_diff) > math.pi:
+                    turn_dir = -1 if raw_diff > 0 else 1
+                else:
+                    turn_dir = 1 if raw_diff > 0 else -1
                 vx = 0.0
-                wz = self.wz_sign * self.turn_rate * turn_direction
+                wz = self.wz_sign * self.turn_rate * turn_dir
                 wz = max(-self.max_yaw_rate, min(self.max_yaw_rate, wz))
             else:
-                turn_direction = None
                 vx = min(self.kp_distance * distance, self.max_speed)
                 wz = self.wz_sign * self.kp_heading * heading_error
                 wz = max(-self.max_yaw_rate, min(self.max_yaw_rate, wz))
@@ -182,7 +181,7 @@ class GoToGoal(object):
                       f"tgt={math.degrees(target_angle):+.1f}° "
                       f"err={math.degrees(heading_error):+.1f}° "
                       f"dist={distance:.2f}m vx={vx:.2f} wz={wz:.2f}"
-                      f"{' [转向中]' if turn_direction else ''}")
+                      f"{' [转向中]' if abs(heading_error) > self.heading_threshold else ''}")
 
             time.sleep(self.control_period)
 
