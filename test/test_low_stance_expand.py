@@ -79,8 +79,9 @@ class Robot_Ctrl(object):
             self.lc_r.handle()
             time.sleep(0.002)
 
-    def Wait_finish(self, mode, gait_id):
-        while self.runing:
+    def Wait_finish(self, mode, gait_id, timeout_s=30):
+        t0 = time.time()
+        while self.runing and time.time() - t0 < timeout_s:
             if self.mode_ok == mode and self.gait_ok == gait_id:
                 return True
             time.sleep(0.005)
@@ -333,6 +334,8 @@ def send_expanded_gait(Ctrl, duration_s):
         Ctrl.Send_cmd(msg)
         time.sleep(0.2)
 
+    msg.duration = 0
+
     # 6. 清理临时文件
     for f in [params_file, def_file, list_file, full_params_file]:
         if os.path.exists(f):
@@ -369,10 +372,15 @@ def main():
 
         time.sleep(1.0)
 
-        # 3. 恢复站立
+        # 3. 恢复站立 (duration=0 实时覆盖)
         print(">>> 恢复站立...")
         msg.mode = 12
         msg.gait_id = 0
+        msg.duration = 0
+        for i in range(3):
+            msg.vel_des[i] = 0.0
+            msg.rpy_des[i] = 0.0
+            msg.pos_des[i] = 0.0
         msg.life_count += 1
         Ctrl.Send_cmd(msg)
         Ctrl.Wait_finish(12, 0)
