@@ -12,7 +12,11 @@ test_low_stance_expand.py — 方案 D: 动态扩展 Gait_Params + Gait_Def 实�
   - 要跑 N 秒: 生成 N*1000/720 轮循环
 
   扩展后的步态对 controller 来说就是一个"很长"的自定义步态，短时低姿效果不变，
-  跑完后正常进入站立。
+  跑完后通过 Usergait_List 内置的第 3 步 (mode=12) 自动恢复站立。
+
+  关键设计: 心跳分两段
+  Phase 1: mode=62 — 维持步态运行,防 500ms LCM 超时
+  Phase 2: mode=12 — 维持站立过程,防超时,引导 controller 完成 Usergait_List step 3
 
 用法:
   python3 test_low_stance_expand.py 30    # 低姿持续 30 秒
@@ -239,7 +243,7 @@ def expand_gait_files(duration_s):
          'pos_des': [0.0, 0.0, 0.0],
          'acc_des': [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
          'ctrl_point': [0.0, 0.0, 0.0], 'foot_pose': [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-         'step_height': [0.0, 0.0], 'value': 0, 'duration': total_ms + 1000},
+         'step_height': [0.0, 0.0], 'value': 0, 'duration': total_ms},
         {'mode': 12, 'gait_id': 0, 'contact': 0, 'life_count': 0,
          'vel_des': [0.0, 0.0, 0.0], 'rpy_des': [0.0, 0.0, 0.0],
          'pos_des': [0.0, 0.0, 0.0],
@@ -271,7 +275,16 @@ def expand_gait_files(duration_s):
 # ================================================================
 
 def send_expanded_gait(Ctrl, duration_s):
-    """加载扩展后的步态文件并执行"""
+    """
+    加载扩展后的步态文件并执行。
+
+    流程:
+      1. 发送 Gait_Def + Gait_Params 文件
+      2. 发送 Usergait_List 全部 3 步 (站立→步态→站立)
+      3. Phase 1 心跳: mode=62 维持步态 (防 500ms LCM 超时)
+      4. Phase 2 心跳: mode=12 维持站立过渡 (防超时, 引导完成 step 3)
+      5. 返回时机器人已站稳
+    """
     params_file, def_file, list_file, total_ms, cycles = expand_gait_files(duration_s)
 
     print(f"  目标时长: {duration_s}s → 生成 {cycles} 轮循环, 总参数时长 {total_ms}ms")
@@ -300,10 +313,13 @@ def send_expanded_gait(Ctrl, duration_s):
     lcm_usergait.publish("user_gait_file", usergait_msg.encode())
     time.sleep(0.1)
 
-    # 4. 发送 Usergait_List 执行序列 (仅前 2 步: 站立→低姿步态)
+    # 4. 发送 Usergait_List 全部 3 步 (站立→步态→站立)
+    #    step 1: mode=12, dur=5000        (站起)
+    #    step 2: mode=62, dur=total_ms     (低姿步态, 精确匹配参数时长)
+    #    step 3: mode=12, dur=5000         (自动恢复站立)
     list_steps = toml.load(list_file)
     msg = robot_control_cmd_lcmt()
-    steps_to_send = list_steps['step'][:2]       # 只发 stand up + gait
+    steps_to_send = list_steps['step'][:3]       # 前 3 步: 站立→步态→站立
     for step in steps_to_send:
         msg.mode = step['mode']
         msg.value = step['value']
@@ -324,17 +340,35 @@ def send_expanded_gait(Ctrl, duration_s):
         Ctrl.Send_cmd(msg)
         time.sleep(0.1)
 
-    # 5. 心跳: 保持 mode=62 + gait_id=110 (不覆盖成 mode=7)
-    print(f">>> [方案 D] 低姿步态运行中, 持续 {duration_s} 秒...")
+    # ---- Phase 1 心跳: mode=62 维持步态运行 ----
+    print(f">>> 低姿步态运行中, 持续 {duration_s} 秒...")
     msg.mode = 62
     msg.gait_id = 110
     msg.duration = total_ms
-    heartbeat_count = int(duration_s / 0.2)
-    for _ in range(heartbeat_count):
+    heartbeat_phase1 = int(total_ms / 200)       # total_ms 毫秒 / 200ms 间隔
+    for _ in range(heartbeat_phase1):
         Ctrl.Send_cmd(msg)
         time.sleep(0.2)
 
+    # ---- Phase 2 心跳: mode=12 维持站立过渡 (防 LCM 超时) ----
+    # 步态参数跑完后 controller 自动切到 Usergait_List step 3 (mode=12 站立)
+    # 此时发 mode=12 心跳: 防止 500ms 超时 → 趴下保护
+    print(">>> 步态完成, 等待恢复站立...")
+    msg.mode = 12
+    msg.gait_id = 0
     msg.duration = 0
+    for i in range(3):
+        msg.vel_des[i] = 0.0
+        msg.rpy_des[i] = 0.0
+        msg.pos_des[i] = 0.0
+    msg.life_count += 1
+    Ctrl.Send_cmd(msg)
+    Ctrl.Wait_finish(12, 0, timeout_s=15)
+
+    # Phase 2 心跳: 持续发 mode=12 直到站稳
+    for _ in range(15):
+        Ctrl.Send_cmd(msg)
+        time.sleep(0.2)
 
     # 6. 清理临时文件
     for f in [params_file, def_file, list_file, full_params_file]:
@@ -366,27 +400,11 @@ def main():
         Ctrl.Wait_finish(12, 0)
         time.sleep(1.0)
 
-        # 2. 扩展步态并执行
+        # 2. 扩展步态并执行 (含自动恢复站立)
         send_expanded_gait(Ctrl, duration_s)
-        print(">>> 低姿步态执行完成")
+        print(">>> 低姿步态执行完成, 已恢复站立")
 
-        time.sleep(1.0)
-
-        # 3. 恢复站立 (duration=0 实时覆盖)
-        print(">>> 恢复站立...")
-        msg.mode = 12
-        msg.gait_id = 0
-        msg.duration = 0
-        for i in range(3):
-            msg.vel_des[i] = 0.0
-            msg.rpy_des[i] = 0.0
-            msg.pos_des[i] = 0.0
-        msg.life_count += 1
-        Ctrl.Send_cmd(msg)
-        Ctrl.Wait_finish(12, 0)
-        time.sleep(1.0)
-
-        # 4. 趴下
+        # 3. 趴下
         print(">>> 趴下...")
         msg.mode = 7
         msg.gait_id = 0
@@ -394,10 +412,10 @@ def main():
         Ctrl.Send_cmd(msg)
         Ctrl.Wait_finish(7, 0)
 
-        print(f">>> 方案 D 测试完成 ({duration_s}s 低姿成功)\n")
+        print(f">>> 测试完成 ({duration_s}s 低姿成功)\n")
 
     except KeyboardInterrupt:
-        print("\n中断测试")
+        print("\n中断测试, 安全趴下...")
         msg.mode = 7
         msg.gait_id = 0
         msg.life_count += 1
