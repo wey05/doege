@@ -33,7 +33,7 @@ if __name__ == '__main__':
         nav.start()
         nav.max_speed = 0.6
         nav.go_to(*waypoints[0])
-        nav.max_speed = 0.45
+        nav.max_speed = 0.3
         nav.go_to_path(waypoints[1:])
     except KeyboardInterrupt:
         print("\n中断")
