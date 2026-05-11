@@ -152,6 +152,7 @@ class GroundTruthMonitor(object):
                 vel = self.velocity.copy()
                 vel_body = self.velocity_body.copy()
                 omega_body = self.angular_velocity_body.copy()
+                yaw = self.yaw  # 从四元数计算的 yaw，范围 [-pi, pi]
                 sim_t = self.sim_time
                 count = self.msg_count
                 
@@ -170,12 +171,7 @@ class GroundTruthMonitor(object):
             # 转换为角度
             roll_deg = math.degrees(rpy[0])
             pitch_deg = math.degrees(rpy[1])
-            yaw_deg = math.degrees(rpy[2])
-            
-            # 计算偏航角（度）
-            yaw_heading = yaw_deg % 360
-            if yaw_heading > 180:
-                yaw_heading -= 360
+            yaw_deg = math.degrees(yaw)
             
             # 清屏并显示
             print("\033[2J\033[H")  # 清屏
@@ -193,7 +189,7 @@ class GroundTruthMonitor(object):
             print("\n🧭 真实朝向方向:")
             print(f"  Roll  (横滚): {roll_deg:+10.2f}°")
             print(f"  Pitch (俯仰): {pitch_deg:+10.2f}°")
-            print(f"  Yaw   (偏航): {yaw_deg:+10.2f}°  (航向角: {yaw_heading:+.1f}°)")
+            print(f"  Yaw   (偏航): {yaw_deg:+10.2f}°  (四元数计算, 范围 [-180, 180])")
             
             print("\n📐 真实四元数 [w, x, y, z]:")
             print(f"  W: {quat[0]:+10.6f}")
@@ -357,10 +353,10 @@ class GroundTruthMonitor(object):
         print(f"  Z: {state['position'][2]:+8.4f}")
         
         print("\n🧭 真实朝向 (欧拉角):")
-        roll, pitch, yaw = state['orientation_rpy']
+        roll, pitch, _ = state['orientation_rpy']
         print(f"  Roll  (横滚): {math.degrees(roll):+8.2f}°")
         print(f"  Pitch (俯仰): {math.degrees(pitch):+8.2f}°")
-        print(f"  Yaw   (偏航): {math.degrees(yaw):+8.2f}°")
+        print(f"  Yaw   (偏航): {math.degrees(self.get_yaw()):+8.2f}°  (四元数计算)")
         
         print("\n📐 真实四元数:")
         w, x, y, z = state['orientation_quat']

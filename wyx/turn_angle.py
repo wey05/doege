@@ -51,7 +51,7 @@ class TurnController(object):
     Args:
         max_yaw_rate: 最大转向角速度 rad/s
         kp: 比例增益 (接近目标时减速)
-        angle_tol: 到达容差 rad (默认 3°)
+        angle_tol: 到达容差 rad (默认 0.1°)
         slow_threshold: 减速阈值 rad (默认 15°)
         control_period: 控制周期 s
         turn_rate: 大角度转向速率 rad/s
@@ -59,7 +59,7 @@ class TurnController(object):
     """
 
     def __init__(self, max_yaw_rate=1.5, kp=3.0,
-                 angle_tol=math.radians(0.01), slow_threshold=math.radians(15),
+                 angle_tol=math.radians(0.1), slow_threshold=math.radians(15),
                  control_period=0.05, turn_rate=0.8, gait_id=10):
         self.max_yaw_rate = max_yaw_rate
         self.kp = kp
@@ -85,11 +85,12 @@ class TurnController(object):
         self._calibrate_wz_sign()
         self.started = True
 
-    def stop(self):
+    def stop(self, lie_down=True):
         """停止控制器"""
         if self.started:
             self.motion.stop()
-            self.motion.lie_down()
+            if lie_down:
+                self.motion.lie_down()
             self.motion.quit()
             self.tracker.stop()
             self.started = False
@@ -247,11 +248,11 @@ def turn_to(target_yaw_deg, verbose=True):
     return ctrl.turn_to(target_yaw_deg, verbose)
 
 
-def cleanup():
+def cleanup(lie_down=True):
     """清理控制器"""
     global _ctrl_instance
     if _ctrl_instance is not None:
-        _ctrl_instance.stop()
+        _ctrl_instance.stop(lie_down=lie_down)
         _ctrl_instance = None
 
 
