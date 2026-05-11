@@ -155,7 +155,7 @@ EXPANDED_DIR = os.path.join(GAIT_DIR, 'expanded')
 TMP_DIR = '/tmp/opencode'
 
 
-def expand_gait_files(duration_s):
+def expand_gait_files(duration_s, speed=0.15):
     """
     根据目标时长扩展 Gait_Params 和 Gait_Def。
 
@@ -169,7 +169,11 @@ def expand_gait_files(duration_s):
       - Section 3: all stance    [1,1,1,1], 6
       - Section 4: FL+RR swing   [1,0,0,1], 6
 
-    返回: (params_file, def_file, total_ms, cycles)
+    Args:
+        duration_s: 目标持续时间 (秒)
+        speed: 前进步态速度 m/s (body_vel_des[0])
+
+    返回: (params_file, def_file, list_file, total_ms, cycles)
     """
     os.makedirs(TMP_DIR, exist_ok=True)
 
@@ -181,8 +185,10 @@ def expand_gait_files(duration_s):
     def_tpl = toml.load(src_def)                             # 含 20 个 section
 
     # ---- 提取模板单元 ----
-    param_a = params_tpl['step'][0]   # FR+RL 对角
-    param_b = params_tpl['step'][1]   # FL+RR 对角
+    param_a = copy.deepcopy(params_tpl['step'][0])   # FR+RL 对角
+    param_b = copy.deepcopy(params_tpl['step'][1])   # FL+RR 对角
+    param_a['body_vel_des'] = [speed, 0.0, 0.0]
+    param_b['body_vel_des'] = [speed, 0.0, 0.0]
 
     cycle_sections = def_tpl['section'][0:4]  # 一轮循环的 4 个 section
 
@@ -274,7 +280,7 @@ def expand_gait_files(duration_s):
 # 发送步态并执行 (复用 test_low_stance.py 的逻辑, 修复心跳 bug)
 # ================================================================
 
-def send_expanded_gait(Ctrl, duration_s):
+def send_expanded_gait(Ctrl, duration_s, speed=0.15):
     """
     加载扩展后的步态文件并执行。
 
@@ -284,8 +290,13 @@ def send_expanded_gait(Ctrl, duration_s):
       3. Phase 1 心跳: mode=62 维持步态 (防 500ms LCM 超时)
       4. Phase 2 心跳: mode=12 维持站立过渡 (防超时, 引导完成 step 3)
       5. 返回时机器人已站稳
+
+    Args:
+        Ctrl: Robot_Ctrl 实例
+        duration_s: 持续时间 (秒)
+        speed: 前进速度 m/s (body_vel_des[0])
     """
-    params_file, def_file, list_file, total_ms, cycles = expand_gait_files(duration_s)
+    params_file, def_file, list_file, total_ms, cycles = expand_gait_files(duration_s, speed)
 
     print(f"  目标时长: {duration_s}s → 生成 {cycles} 轮循环, 总参数时长 {total_ms}ms")
 

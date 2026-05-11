@@ -437,6 +437,246 @@ finally:
 
 ---
 
+## 15. 自定义低姿步态踩坑全记录 (mode=62 vs mode=11)
+
+### 15.1 背景: 两类步态执行路径的本质区别
+
+CyberDog 有两套步态执行体系:
+
+| 特性 | mode=11 (LOCOMOTION) | mode=62 (自定义步态) |
+|------|---------------------|---------------------|
+| **机制** | 周期步态, controller 内部实时循环计算 | 任务型, 通过 Usergait_List 序列执行 |
+| **步态定义** | 内置 gait_id (3=TROT, 6=WALK...) | 自定义 Gait_Def + Gait_Params 文件 |
+| **持续时间** | duration=0 → 无限, 直到新指令 | 受参数步总时长 + Usergait_List step duration 双重限制 |
+| **适用场景** | 连续行走、奔跑 | 舞蹈、太空步、低姿匍匐等需要自定义足端轨迹的动作 |
+| **恢复站立** | 直接 mode=12 即可中断 | mode=12 可能无法中断, 需依赖 Usergait_List 内置步骤 |
+
+**自定义步态适合低姿匍匐的原因**: 只有自定义步态可以通过 Gait_Def (接触时序) + Gait_Params (落足点、身体轨迹) 精确定义腿的弯曲程度和运动模式。mode=11 仅靠 `pos_des[2]` 降高度 + `rpy` 前倾并**不能**达到真正低姿。
+
+### 15.2 核心问题: 为什么自定义低姿只能持续一会儿
+
+#### 参数步总时长的"隐形天花板"
+
+```
+Gait_Params_low_stance.toml: 10 个 step × 360ms = 3600ms 总参数时长
+Gait_Def_low_stance.toml:    20 个 section × 6×30ms = 3600ms
+
+controller 检测到"总时间"到达后 → 判定执行完成 → 进入站立状态
+```
+
+**关键认知**: 即使把 `robot_control_cmd` 的 `duration` 设为 0 (表示持续), 也改变不了参数步自己的总时长限制。controller 是否退出步态由参数步总耗时决定, 不是由外部的 `duration` 字段决定。
+
+#### Usergait_List 的 step duration 是第二道锁
+
+```toml
+# Usergait_List_low_stance.toml
+[[step]]
+mode = 62
+gait_id = 110
+duration = 7200   # ← 这个到期后 controller 自动切到下一步
+```
+
+即使 Usergait_List 的 duration 改为 0 或极大值, 参数步跑完也会触发"完成"。
+
+### 15.3 三种失败方案及其根因
+
+#### 方案 A (失败): mode=62 + duration=0, 跳过 Usergait_List
+
+发完步态文件后直接发 mode=62 + gait_id=110 + duration=0。
+
+**结果**: 仍只跑一小段。
+
+**根因**: 参数步总时长 3600ms 才是真正的限制, 外部 duration=0 改不了这个。
+
+#### 方案 B (部分成功): mode=11 + gait_id=110, 周期步态
+
+发完步态文件后用 mode=11 + gait_id=110 尝试当周期步态跑。
+
+**结果**: 能跑一段, 但最后头朝前栽倒。
+
+**根因**: 
+- mode=11 确实能加载自定义步态并执行
+- 但 mode=11 没有 mode=62 那种"执行完成→自动进入站立"的过渡逻辑
+- 步态终止时身体仍处于低姿 + 前倾状态 → 失控栽倒
+- 后续想发 mode=12 恢复, 但 mode=12 无法中断 mode=11 + 自定义 gait_id 的执行
+
+#### 方案 C (失败): 只改 Usergait_List duration 为 0
+
+**结果**: 和原来一样, 只能跑一小段。
+
+**根因**: 同上, 参数步总时长是真正的限制。
+
+### 15.4 最终成功方案: 动态扩展 Gait_Params + Gait_Def
+
+#### 核心思路
+
+不改执行逻辑, 而是在**发送前根据目标时长将参数步和步态定义成倍扩展**。
+
+**关键数值关系**:
+```
+1 轮 Gait_Def 循环 = 4 sections × 6 units × 30ms = 720ms
+1 对 Gait_Params 步 = 2 steps × 360ms = 720ms
+
+目标时长 T 秒 → 需要 ceil(T×1000/720) 轮循环
+```
+
+**示例**: 30 秒 → ceil(30000/720) = 42 轮
+- Gait_Params: 42×2 = 84 个参数步 (A/B 交替)
+- Gait_Def: 42×4 = 168 个 section
+- 总参数时长: 30240ms (controller 不会提前退出)
+
+#### 实现代码 (`test_low_stance_expand.py`)
+
+```python
+MS_PER_CYCLE = 720  # 一轮循环 720ms
+
+def expand_gait_files(duration_s):
+    cycles = math.ceil(int(duration_s * 1000) / MS_PER_CYCLE)
+    total_ms = cycles * MS_PER_CYCLE
+
+    # 读取模板的两个参数步 (A 型 + B 型交替)
+    param_a = params_tpl['step'][0]  # FR+RL 对角
+    param_b = params_tpl['step'][1]  # FL+RR 对角
+
+    # 读取模板的一轮 Gait_Def 循环 (4 sections)
+    cycle_sections = def_tpl['section'][0:4]
+
+    # 成倍扩展
+    expanded_params = [param_a, param_b] * cycles
+    expanded_def = cycle_sections * cycles
+
+    return expanded_files, total_ms
+```
+
+**参数步 A/B 两种模式必须成对**:
+```
+A 型: step_height = [0.025, 0.01, 0.01, 0.025]   FR+RL 高抬腿
+B 型: step_height = [0.01, 0.025, 0.025, 0.01]   FL+RR 高抬腿
+```
+
+### 15.5 恢复站立的致命陷阱
+
+#### LCM 500ms 超时
+
+```
+文档 line 97: "超时500ms触发趴下保护"
+```
+
+心跳停了之后, **任何超过 500ms 的无命令空档都会触发 PureDamper (mode=7)**, 机器人趴下。
+一旦进入 mode=7, 后续 mode=12 命令可能失效或行为异常。
+
+#### 经典错误流程 (导致恢复失败)
+
+```
+send_expanded_gait():
+  心跳 mode=62 × 75 次 (15s)
+  返回                ← 心跳线程不再发任何命令!
+
+main():
+  time.sleep(1.0)      ← 1 秒无 LCM 命令 → 500ms 超时! 触发趴下保护!
+  发 mode=12 尝试站立   ← 此时机器人已进入保安状态, 命令无效
+  Wait_finish(12, 0)   ← 永远等不到
+```
+
+**教训**: 心跳一旦开始就**永远不要停**, 如果必须换 mode 要无缝切换 (两段心跳)。
+
+#### Usergait_List 必须包含恢复站立步骤
+
+```
+错误: 只发 2 步
+  step 1: mode=12 (站起)
+  step 2: mode=62 (步态)
+
+  → step 2 结束后 controller 没有下一步可切, 卡住
+
+正确: 发 3 步
+  step 1: mode=12, dur=5000   (初始站立)
+  step 2: mode=62, dur=total_ms (低姿步态)
+  step 3: mode=12, dur=5000   (自动恢复站立)
+```
+
+### 15.6 两段心跳模式 (最终方案的关键)
+
+```
+Phase 1: mode=62 心跳, 精确跑 total_ms 毫秒
+  ↓ (controller 自动切到 Usergait_List step 3: mode=12)
+Phase 2: mode=12 心跳, 持续发直到 robot 站稳
+  ↓
+main() 收尾: 趴下
+```
+
+**为什么必须两段**:
+
+| 阶段 | 目的 | 缺了会怎样 |
+|------|------|-----------|
+| Phase 1 (mode=62) | 维持步态运行, 防 500ms 超时 | LCM 超时 → 机器人趴下 |
+| Phase 2 (mode=12) | 维持站立过渡, 防 500ms 超时, 与 Usergait_List step 3 一致 | LCM 超时 → 趴下; 或 mode=62 心跳持续覆盖 step 3 |
+| Phase 1→2 无缝切换 | 不能有 >500ms 间隔 | 空档 → 超时 → 趴下 |
+
+**Phase 2 心跳发 mode=12 和 Usergait_List step 3 的 mode=12 不冲突**: controller 正在执行 step 3 (mode=12 站立), Phase 2 心跳也发 mode=12, 字段一致, 不会重复入栈 (life_count 相同被忽略), 仅用于维持 LCM 连接。
+
+### 15.7 不要手动发 mode=12 试图"强插"
+
+**错误做法**: 
+```python
+# send_expanded_gait 返回后
+time.sleep(1.0)        # 致命空档!
+msg.mode = 12
+msg.duration = 0       # 试图覆盖
+Ctrl.Send_cmd(msg)
+```
+
+**为什么失败**:
+- `sleep(1.0)` 先触发了 500ms 超时
+- 即使去掉 sleep, mode=12 对 mode=62 (Usergait_List 执行中) 的覆盖不一定生效
+- 文档说 duration=0 "覆盖先前任务类动作序列", 但实际测试中 mode=12 对 Usergait_List 的覆盖不稳定
+
+**正确做法**: 把 mode=12 直接编入 Usergait_List 的 step 3, 让 controller 自己过渡。
+
+### 15.8 时序图 (15s 低姿完整流程)
+
+```
+t=0         main: mode=12, 站起
+            Wait_finish(12,0)
+t≈5s        send_expanded_gait 开始
+            发送 Gait_Def + Gait_Params 文件
+            发送 Usergait_List step 1: mode=12, dur=5000
+            发送 Usergait_List step 2: mode=62, dur=15120, gait_id=110
+            发送 Usergait_List step 3: mode=12, dur=5000
+            ┌─ Phase 1 心跳: mode=62, × 75 次 (total_ms=15120) ─┐
+t≈5s 到      │  机器人低姿匍匐前进中                                │
+t≈20.12s    └─ Phase 1 结束 ──────────────────────────────────────┘
+            controller: 参数步跑完, 切到 Usergait_List step 3
+            ┌─ Phase 2 心跳: mode=12, × ~15 次 ─┐
+            │  Wait_finish(12,0)                 │
+t≈25s       └─ 站稳 ─────────────────────────────┘
+t≈25s       main: mode=7, 趴下
+            Wait_finish(7,0) → 完成
+```
+
+### 15.9 关键经验总结
+
+| # | 经验 | 来源 |
+|---|------|------|
+| 1 | **参数步总时长是自定义步态的真正"寿命"**, 不是外部 duration | 方案 A/C 失败的核心原因 |
+| 2 | **mode=11+gait_id=110 能跑但没有安全过渡**, 会栽倒 | 方案 B 的教训 |
+| 3 | **发完心跳 → 中间 sleep → 发 mode=12 必死** | LCM 500ms 超时 |
+| 4 | **心跳永远不要停**, 换 mode 用两段无缝衔接 | 两段心跳的必要性 |
+| 5 | **Usergait_List 必须包含完整的起→动→收三步** | 不能指望外部 mode=12 强插 |
+| 6 | **步态文件扩展时 A/B 模式必须成对**, 保持 legs 对称交替 | 参数生成正确性 |
+
+### 15.10 相关文件
+
+| 文件 | 说明 |
+|------|------|
+| `docs/loco_hl_example/customized_gait_low_stance/Gait_Def_low_stance.toml` | 低姿步态定义 (接触时序模板) |
+| `docs/loco_hl_example/customized_gait_low_stance/Gait_Params_low_stance.toml` | 低姿步态参数 (落足点/身体轨迹模板) |
+| `docs/loco_hl_example/customized_gait_low_stance/Usergait_List_low_stance.toml` | 执行序列 (原始 duration=7200) |
+| `test/test_low_stance.py` | 原始测试 (mode=62, 只能跑 7.2s) |
+| `test/test_low_stance_v2.py` | 方案 A/B/C 对比测试 |
+| `test/test_low_stance_expand.py` | **最终方案 D**: 动态扩展, 成功 |
+
+
 ## 附录: 代码审查检查清单
 
 在合并 motion_list 相关代码前，逐项检查:
