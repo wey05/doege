@@ -322,38 +322,6 @@ def main():
         finally:
             ctrl2.quit()
 
-        # ============================================================
-        # 段 4: GoToGoal 依次导航至 pos4.txt 剩余路径点 (2~N)
-        # 跳过 stand_up，因为机器狗已处于站立状态
-        # ============================================================
-        nav2 = GoToGoal(max_speed=1.0, gait_id=10)
-        nav2.tracker.start()
-        time.sleep(0.5)
-        nav2._calibrate_wz_sign()
-        nav2.started = True
-        try:
-            nav2.start()
-            for i, wp in enumerate(waypoints[1:], start=2):
-                print(f"\n>>> 导航至第 {i} 个路径点 ({wp[0]:.4f}, {wp[1]:.4f}) ...")
-                nav2.go_to(*wp)
-            nav2.motion.stop()
-            time.sleep(0.5)
-            nav2.motion.quit()
-            nav2.tracker.stop()
-        except KeyboardInterrupt:
-            nav2.motion.quit()
-            nav2.tracker.stop()
-            print("\n中断")
-            return
-        
-
-        print("\n>>> 导航完成")
-
-    except KeyboardInterrupt:
-        print("\n中断, 安全趴下...")
-
-    try:
-        do_change_sequence2(ctrl1, ctrl1.cmd_msg, "yaw=90°")
     except KeyboardInterrupt:
         print("\n中断, 安全趴下...")
 
