@@ -319,33 +319,23 @@ def main():
         ctrl2.run()
         try:
             do_change_sequence_back(ctrl2, ctrl2.cmd_msg, "yaw=-90°")
-
-            # 衔接准备: 确保机器人稳固站立后再退出 LCM 流
-            print(">>> 衔接: 站立稳固...")
-            msg = ctrl2.cmd_msg
-            msg.mode = 12
-            msg.gait_id = 0
-            msg.contact = 0
-            msg.vel_des = [0.0, 0.0, 0.0]
-            msg.duration = 0
-            _send(ctrl2, msg)
-            ctrl2.Wait_finish(12, 0)
         finally:
             ctrl2.quit()
 
         # ============================================================
-        # Phase 1: 导航 pos4 剩余路径点 (p2-p9)
+        # 段 4: GoToGoal 依次导航至 pos4.txt 剩余路径点 (2~N)
+        # 跳过 stand_up，因为机器狗已处于站立状态
         # ============================================================
-        print(f"\n{'='*60}")
-        print(f"  Phase 1: 导航 pos4 剩余路径点")
-        print(f"{'='*60}")
-
         nav2 = GoToGoal(max_speed=1.0, gait_id=10)
+        nav2.tracker.start()
+        time.sleep(0.5)
+        nav2._calibrate_wz_sign()
+        nav2.started = True
         try:
             nav2.start()
-            remaining = waypoints[1:]
-            nav2.go_to_path(remaining)
-
+            for i, wp in enumerate(waypoints[1:], start=2):
+                print(f"\n>>> 导航至第 {i} 个路径点 ({wp[0]:.4f}, {wp[1]:.4f}) ...")
+                nav2.go_to(*wp)
             nav2.motion.stop()
             time.sleep(0.5)
             nav2.motion.quit()
@@ -353,48 +343,20 @@ def main():
         except KeyboardInterrupt:
             nav2.motion.quit()
             nav2.tracker.stop()
-            raise
+            print("\n中断")
+            return
+        
 
-        # ============================================================
-        # Phase 2: turn + do_change_sequence2 (yaw=90° / yaw=-90°)
-        # ============================================================
-        print(f"\n{'='*60}")
-        print(f"  Phase 2: do_change_sequence2")
-        print(f"{'='*60}")
-
-        # ---- 转向 yaw=90° ----
-        print("\n>>> [Phase2] 原地转向至 yaw=90° ...")
-        turn_to(90)
-        time.sleep(0.5)
-        turn_cleanup(lie_down=False)
-        time.sleep(0.5)
-
-        # ---- do_change_sequence2 (yaw=90°) ----
-        ctrl3 = Robot_Ctrl()
-        ctrl3.run()
-        try:
-            do_change_sequence2(ctrl3, ctrl3.cmd_msg, "Phase2 yaw=90°")
-        finally:
-            ctrl3.quit()
-            time.sleep(0.5)
-
-        # ---- 转向 yaw=-90° ----
-        print("\n>>> [Phase2] 原地转向至 yaw=-90° ...")
-        turn_to(-90)
-        time.sleep(0.5)
-        turn_cleanup(lie_down=False)
-        time.sleep(0.5)
-
-        # ---- do_change_sequence2 (yaw=-90°) ----
-        ctrl4 = Robot_Ctrl()
-        ctrl4.run()
-        try:
-            do_change_sequence2(ctrl4, ctrl4.cmd_msg, "Phase2 yaw=-90°")
-        finally:
-            ctrl4.quit()
+        print("\n>>> 导航完成")
 
     except KeyboardInterrupt:
         print("\n中断, 安全趴下...")
+
+    try:
+        do_change_sequence2(ctrl1, ctrl1.cmd_msg, "yaw=90°")
+    except KeyboardInterrupt:
+        print("\n中断, 安全趴下...")
+
 
     print("退出")
 

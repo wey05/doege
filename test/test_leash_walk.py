@@ -36,6 +36,7 @@ class Robot_Ctrl(object):
         self.rec_msg = robot_control_response_lcmt().decode(data)
         if self.rec_msg.order_process_bar >= 95:
             self.mode_ok = self.rec_msg.mode
+            self.gait_ok = self.rec_msg.gait_id
         else:
             self.mode_ok = 0
 
