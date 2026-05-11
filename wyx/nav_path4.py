@@ -80,7 +80,7 @@ def main():
     TROT1_DURATION_BACk = 1.65
     TROT2_DURATION_BACK = 2.65
     TROT3_DURATION = 0
-    TROT4_DURATION = 1 
+    TROT4_DURATION = 0.5
     CRAWL2_DURATION = 4
     CRAWL_DURATION = 3
 
@@ -374,9 +374,27 @@ def main():
         ctrl4 = Robot_Ctrl()
         ctrl4.run()
         try:
-            do_change_sequence2(ctrl4, ctrl4.cmd_msg, "Phase2 yaw=-90°")
+            TROT3_DURATION = 0.5
+            TROT4_DURATION = 0
+            do_change_sequence2(ctrl4, ctrl4.cmd_msg, "Phase2 yaw=-90°"  )
         finally:
             ctrl4.quit()
+
+        # ============================================================
+        # Phase 3: 导航到额外两个坐标点
+        # ============================================================
+        print(f"\n{'='*60}")
+        print(f"  Phase 3: 导航至 (2.02476, 7.23043) → (3.10791, 7.21444)")
+        print(f"{'='*60}")
+
+        nav3 = GoToGoal(max_speed=1.0, gait_id=10)
+        nav3.start()
+        nav3.go_to(2.02476, 7.23043)
+        nav3.go_to(3.10791, 7.21444)
+        nav3.motion.stop()
+        time.sleep(0.5)
+        nav3.motion.quit()
+        nav3.tracker.stop()
 
     except KeyboardInterrupt:
         print("\n中断, 安全趴下...")
