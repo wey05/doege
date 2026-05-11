@@ -27,13 +27,13 @@ if __name__ == '__main__':
     for i, (x, y) in enumerate(waypoints):
         print(f"  [{i+1}] ({x:.4f}, {y:.4f})")
 
-    nav = GoToGoal(max_speed=1.0, gait_id=10, distance_tol=0.35)
+    nav = GoToGoal(max_speed=1.0, gait_id=10, distance_tol=0.05)
 
     try:
         nav.start()
-        nav.max_speed = 0.4
+        nav.max_speed = 0.6
         nav.go_to(*waypoints[0])
-        nav.max_speed = 1.0
+        nav.max_speed = 0.45
         nav.go_to_path(waypoints[1:])
     except KeyboardInterrupt:
         print("\n中断")

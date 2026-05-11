@@ -243,7 +243,7 @@ def expand_gait_files(duration_s, speed=0.15):
          'pos_des': [0.0, 0.0, 0.0],
          'acc_des': [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
          'ctrl_point': [0.0, 0.0, 0.0], 'foot_pose': [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-         'step_height': [0.0, 0.0], 'value': 0, 'duration': 5000},
+         'step_height': [0.0, 0.0], 'value': 0, 'duration': 500},
         {'mode': 62, 'gait_id': 110, 'contact': 15, 'life_count': 0,
          'vel_des': [0.0, 0.0, 0.0], 'rpy_des': [0.0, 0.0, 0.0],
          'pos_des': [0.0, 0.0, 0.0],

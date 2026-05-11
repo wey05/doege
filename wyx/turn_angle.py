@@ -71,6 +71,9 @@ class TurnController(object):
 
         self.tracker = GroundTruthTracker()
         self.motion = MotionLib()
+        self.motion.msg.mode = 12
+        self.motion.msg.life_count += 1
+        self.motion.ctrl.Send_cmd(self.motion.msg)
         self.started = False
         self.wz_sign = None
 

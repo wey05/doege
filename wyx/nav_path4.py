@@ -75,9 +75,14 @@ def main():
     # test_change 参数
     # ============================================================
     TROT_SPEED = 1.0
-    TROT1_DURATION = 3.0
-    TROT2_DURATION = 3.0
-    CRAWL_DURATION = 7
+    TROT1_DURATION = 2.35
+    TROT2_DURATION = 1.8
+    TROT1_DURATION_BACk = 1.65
+    TROT2_DURATION_BACK = 2.65
+    TROT3_DURATION = 0
+    TROT4_DURATION = 1 
+    CRAWL2_DURATION = 4
+    CRAWL_DURATION = 3
 
     def do_change_sequence(ctrl, msg, label):
         print(f"\n{'='*60}")
@@ -91,7 +96,7 @@ def main():
         msg.contact = 0
         _send(ctrl, msg)
         ctrl.Wait_finish(12, 0)
-        time.sleep(1.0)
+
 
         # 2) 第一段小跑
         print(f">>> 第一段小跑前进, 速度 {TROT_SPEED}m/s, 持续 {TROT1_DURATION}s...")
@@ -114,7 +119,7 @@ def main():
         msg.duration = 0
         _send(ctrl, msg)
         ctrl.Wait_finish(12, 0)
-        time.sleep(1.0)
+   
 
         # 4) 低姿匍匐
         print(f">>> 低姿匍匐 {CRAWL_DURATION} 秒...")
@@ -128,7 +133,7 @@ def main():
         msg.contact = 0
         msg.duration = 0
         _send(ctrl, msg)
-        time.sleep(1.0)
+      
 
         # 6) 第二段小跑
         print(f">>> 第二段小跑前进, 速度 {TROT_SPEED}m/s, 持续 {TROT2_DURATION}s...")
@@ -145,7 +150,145 @@ def main():
         print(">>> 停止小跑...")
         msg.vel_des = [0.0, 0.0, 0.0]
         _send(ctrl, msg)
-        time.sleep(1.0)
+        
+
+
+
+    def do_change_sequence_back(ctrl, msg, label):
+        print(f"\n{'='*60}")
+        print(f"  [{label}] 小跑 {TROT1_DURATION_BACk}s ({TROT_SPEED} m/s) → 低姿匍匐 {CRAWL_DURATION}s → 小跑 {TROT2_DURATION_BACK}s")
+        print(f"{'='*60}")
+
+        # 1) 站立
+        print(">>> 站立...")
+        msg.mode = 12
+        msg.gait_id = 0
+        msg.contact = 0
+        _send(ctrl, msg)
+        ctrl.Wait_finish(12, 0)
+
+
+        # 2) 第一段小跑
+        print(f">>> 第一段小跑前进, 速度 {TROT_SPEED}m/s, 持续 {TROT1_DURATION_BACk}s...")
+        msg.mode = 11
+        msg.gait_id = 10
+        msg.vel_des = [TROT_SPEED, 0.0, 0.0]
+        msg.pos_des = [0.0, 0.0, 0.28]
+        msg.step_height = [0.06, 0.06]
+        msg.rpy_des = [0.0, 0.0, 0.0]
+        msg.duration = 0
+        _send(ctrl, msg)
+        time.sleep(TROT1_DURATION_BACk)
+
+        # 3) 停止小跑, 恢复站立
+        print(">>> 停止小跑, 恢复站立...")
+        msg.mode = 12
+        msg.gait_id = 0
+        msg.contact = 0
+        msg.vel_des = [0.0, 0.0, 0.0]
+        msg.duration = 0
+        _send(ctrl, msg)
+        ctrl.Wait_finish(12, 0)
+   
+
+        # 4) 低姿匍匐
+        print(f">>> 低姿匍匐 {CRAWL_DURATION} 秒...")
+        send_expanded_gait(ctrl, CRAWL_DURATION)
+        print(">>> 低姿匍匐完成, 已恢复站立")
+
+        # 5) 站立巩固
+        print(">>> 站立巩固...")
+        msg.mode = 12
+        msg.gait_id = 0
+        msg.contact = 0
+        msg.duration = 0
+        _send(ctrl, msg)
+      
+
+        # 6) 第二段小跑
+        print(f">>> 第二段小跑前进, 速度 {TROT_SPEED}m/s, 持续 {TROT2_DURATION_BACK}s...")
+        msg.mode = 11
+        msg.gait_id = 10
+        msg.vel_des = [TROT_SPEED, 0.0, 0.0]
+        msg.pos_des = [0.0, 0.0, 0.28]
+        msg.step_height = [0.06, 0.06]
+        msg.rpy_des = [0.0, 0.0, 0.0]
+        msg.duration = 0
+        _send(ctrl, msg)
+        time.sleep(TROT2_DURATION_BACK)
+
+        print(">>> 停止小跑...")
+        msg.vel_des = [0.0, 0.0, 0.0]
+        _send(ctrl, msg)
+
+
+    def do_change_sequence2(ctrl, msg, label):
+            print(f"\n{'='*60}")
+            print(f"  [{label}] 小跑 {TROT3_DURATION}s ({TROT_SPEED} m/s) → 低姿匍匐 {CRAWL2_DURATION}s → 小跑 {TROT4_DURATION}s")
+            print(f"{'='*60}")
+
+            # 1) 站立
+            print(">>> 站立...")
+            msg.mode = 12
+            msg.gait_id = 0
+            msg.contact = 0
+            _send(ctrl, msg)
+            ctrl.Wait_finish(12, 0)
+
+
+            # 2) 第一段小跑
+            print(f">>> 第一段小跑前进, 速度 {TROT_SPEED}m/s, 持续 {TROT3_DURATION}s...")
+            msg.mode = 11
+            msg.gait_id = 10
+            msg.vel_des = [TROT_SPEED, 0.0, 0.0]
+            msg.pos_des = [0.0, 0.0, 0.28]
+            msg.step_height = [0.06, 0.06]
+            msg.rpy_des = [0.0, 0.0, 0.0]
+            msg.duration = 0
+            _send(ctrl, msg)
+            time.sleep(TROT3_DURATION)
+
+            # 3) 停止小跑, 恢复站立
+            print(">>> 停止小跑, 恢复站立...")
+            msg.mode = 12
+            msg.gait_id = 0
+            msg.contact = 0
+            msg.vel_des = [0.0, 0.0, 0.0]
+            msg.duration = 0
+            _send(ctrl, msg)
+            ctrl.Wait_finish(12, 0)
+    
+
+            # 4) 低姿匍匐
+            print(f">>> 低姿匍匐 {CRAWL2_DURATION} 秒...")
+            send_expanded_gait(ctrl, CRAWL2_DURATION)
+            print(">>> 低姿匍匐完成, 已恢复站立")
+
+            # 5) 站立巩固
+            print(">>> 站立巩固...")
+            msg.mode = 12
+            msg.gait_id = 0
+            msg.contact = 0
+            msg.duration = 0
+            _send(ctrl, msg)
+        
+
+            # 6) 第二段小跑
+            print(f">>> 第二段小跑前进, 速度 {TROT_SPEED}m/s, 持续 {TROT4_DURATION}s...")
+            msg.mode = 11
+            msg.gait_id = 10
+            msg.vel_des = [TROT_SPEED, 0.0, 0.0]
+            msg.pos_des = [0.0, 0.0, 0.28]
+            msg.step_height = [0.06, 0.06]
+            msg.rpy_des = [0.0, 0.0, 0.0]
+            msg.duration = 0
+            _send(ctrl, msg)
+            time.sleep(TROT4_DURATION)
+
+            print(">>> 停止小跑...")
+            msg.vel_des = [0.0, 0.0, 0.0]
+            _send(ctrl, msg)
+   
 
     try:
         # ---- 转向 yaw=90° (turn_angle) ----
@@ -175,12 +318,42 @@ def main():
         ctrl2 = Robot_Ctrl()
         ctrl2.run()
         try:
-            do_change_sequence(ctrl2, ctrl2.cmd_msg, "yaw=-90°")
+            do_change_sequence_back(ctrl2, ctrl2.cmd_msg, "yaw=-90°")
         finally:
             ctrl2.quit()
 
+        # ============================================================
+        # 段 4: GoToGoal 依次导航至 pos4.txt 剩余路径点 (2~N)
+        # 跳过 stand_up，因为机器狗已处于站立状态
+        # ============================================================
+        nav2 = GoToGoal(max_speed=1.0, gait_id=10)
+        nav2.tracker.start()
+        time.sleep(0.5)
+        nav2._calibrate_wz_sign()
+        nav2.started = True
+        try:
+            nav2.start()
+            for i, wp in enumerate(waypoints[1:], start=2):
+                print(f"\n>>> 导航至第 {i} 个路径点 ({wp[0]:.4f}, {wp[1]:.4f}) ...")
+                nav2.go_to(*wp)
+            nav2.motion.stop()
+            time.sleep(0.5)
+            nav2.motion.quit()
+            nav2.tracker.stop()
+        except KeyboardInterrupt:
+            nav2.motion.quit()
+            nav2.tracker.stop()
+            print("\n中断")
+            return
+        
+
         print("\n>>> 导航完成")
 
+    except KeyboardInterrupt:
+        print("\n中断, 安全趴下...")
+
+    try:
+        do_change_sequence2(ctrl1, ctrl1.cmd_msg, "yaw=90°")
     except KeyboardInterrupt:
         print("\n中断, 安全趴下...")
 
