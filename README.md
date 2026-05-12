@@ -1,4 +1,4 @@
-# CyberDog 2 竞赛控制项目 (mi-ultra-team)
+# CyberDog 2 竞赛控制项目 (doege队伍)
 
 基于 ROS2 + LCM 的铁蛋2四足机器人竞赛控制代码库，包含视觉循迹、导航定位、自定义步态、开闭环控制等模块。
 
