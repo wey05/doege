@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
 """
-doge_step3_fish.py - 第三赛段 双鱼眼融合循迹
+doge_step3_fish.py - 第三赛段 双鱼眼融合循迹 + GT航点出口
 
 核心逻辑:
-  左右鱼眼各自独立用八邻域追踪黄线
-  → 每帧取置信度高的那个结果控制转向
-  → S弯时一侧丢线另一侧补上, 全程不瞎
+  1. 左右鱼眼各自独立八邻域追踪黄线, 取置信度高者控制S弯循迹
+  2. GroundTruth实时监测位置, 到达终点后自动转向下一阶段朝向
+  3. 虚线检测作为备用出口判断
+
+与 lyy/doge_step3.py 差异:
+  - 用双鱼眼替代RGB
+  - 加入GT航点出口(参考 grq/doge_step3.py)
 """
 
 import os
 import sys
 import time
+import math
 from threading import Lock
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -26,19 +31,26 @@ from cv_bridge import CvBridge
 
 from doge_base import DogeBase, stand_up, robot_control_cmd_lcmt
 from eight_neighbor_tracker import EightNeighborTracker
+from wyx.ground_truth_utils import GroundTruthTracker
 
 # ============================================================
 # 可调参数
 # ============================================================
+# GT终点航点
+GOAL_X = 2.8723
+GOAL_Y = 7.1633
+GOAL_YAW_DEG = 171.58
+GOAL_TOLERANCE = 0.3
+
 # 鱼眼HSV黄色范围
 YELLOW_LOWER = np.array([18, 60, 60])
 YELLOW_UPPER = np.array([38, 255, 255])
 
-# 八邻域追踪参数
-KP_LATERAL = 0.0030
-KP_HEADING = 2.2
-KD_HEADING = 0.45
-KP_CURVE = 0.12
+# 八邻域追踪参数(鱼眼加强中线保持)
+KP_LATERAL = 0.0060
+KP_HEADING = 2.8
+KD_HEADING = 0.50
+KP_CURVE = 0.20
 
 # 速度
 BASE_SPEED = 0.35
@@ -48,12 +60,25 @@ MAX_SPEED = 0.50
 # 丢线
 LOST_LINE_THRESHOLD = 22
 
-# 虚线出口
+# 虚线出口(备用)
 DASHED_EXIT_MIN_TIME = 6.0
 EXIT_DRIVE_DURATION = 0.9
 
-# 融合: 两侧置信度差超过此值才切换主相机(防抖动)
-CONF_SWITCH_HYSTERESIS = 0.05
+# 融合
+CONF_SWITCH_HYSTERESIS = 0.02
+
+# GT转向
+HEADING_THRESHOLD = 0.52
+TURN_RATE = 0.8
+KP_HEADING_GT = 2.0
+
+
+def normalize_angle(angle):
+    while angle > math.pi:
+        angle -= 2 * math.pi
+    while angle < -math.pi:
+        angle += 2 * math.pi
+    return angle
 
 
 class Stage3FishNavigator(DogeBase):
@@ -62,7 +87,7 @@ class Stage3FishNavigator(DogeBase):
 
         self.bridge2 = CvBridge()
 
-        # 左右各一个独立追踪器
+        # 左右追踪器
         self.tracker_r = EightNeighborTracker(
             image_width=640, image_height=480,
             color_lower=YELLOW_LOWER, color_upper=YELLOW_UPPER,
@@ -76,6 +101,8 @@ class Stage3FishNavigator(DogeBase):
             t.Kp_heading = KP_HEADING
             t.Kd_heading = KD_HEADING
             t.Kp_curve = KP_CURVE
+            t.Ki_integral = 0.0025
+            t.steer_alpha = 0.7
 
         # 订阅左右鱼眼
         qos = rclpy.qos.QoSProfile(depth=1, reliability=rclpy.qos.QoSReliabilityPolicy.BEST_EFFORT)
@@ -90,13 +117,20 @@ class Stage3FishNavigator(DogeBase):
 
         self.lost_line_count = 0
         self.last_good_steer = 0.0
-        self.active_side = 'R'       # 当前使用的相机 R/L
+        self.active_side = 'R'
 
         self.dashed_frames = 0
         self.exit_candidate = False
 
         self.start_time = None
         self.task_done = False
+
+        # GT
+        self.gt = GroundTruthTracker()
+        self.gt_started = False
+        self.wz_sign = None
+        self.exit_phase = None        # None='循迹', 'TURNING'='转向'
+        self.turn_direction = None
 
         self.control_timer = self.create_timer(0.05, self.control_loop)
 
@@ -105,17 +139,38 @@ class Stage3FishNavigator(DogeBase):
         cv2.namedWindow("Fish L", cv2.WINDOW_NORMAL)
         cv2.resizeWindow("Fish L", 640, 480)
 
-    def _process(self, bgr, tracker, name):
-        return tracker.process_frame(bgr)
+    def _ensure_gt(self):
+        if not self.gt_started:
+            self.gt.start()
+            time.sleep(0.3)
+            self.gt_started = True
+
+    def _calibrate_wz_sign(self):
+        self._ensure_gt()
+        time.sleep(0.5)
+        yaw_before = self.gt.get_yaw()
+        self._send_motion(0.0, 0.3)
+        time.sleep(0.6)
+        self._send_motion(0.0, 0.0)
+        time.sleep(0.4)
+        yaw_after = self.gt.get_yaw()
+        yaw_diff = normalize_angle(yaw_after - yaw_before)
+        self.wz_sign = 1 if yaw_diff > 0 else -1
+        self.get_logger().info(f"转向标定: wz>0 → yaw {'增加' if self.wz_sign>0 else '减少'}")
+
+    def _check_goal_reached(self):
+        x, y = self.gt.get_position_xy()
+        return math.sqrt((GOAL_X - x)**2 + (GOAL_Y - y)**2) < GOAL_TOLERANCE
 
     def _cb_r(self, msg):
         try:
             img = self.bridge2.imgmsg_to_cv2(msg, 'bgr8')
-            tr = self._process(img, self.tracker_r, 'R')
+            tr = self.tracker_r.process_frame(img)
             with self.track_lock:
                 self.tr_r = tr
             dbg = tr['debug_image'].copy()
-            cv2.putText(dbg, f"R conf={tr['confidence']:.2f}", (10, 25),
+            gt_info = self._gt_overlay()
+            cv2.putText(dbg, f"R conf={tr['confidence']:.2f} {gt_info}", (10, 25),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
             cv2.imshow("Fish R", dbg)
             cv2.waitKey(1)
@@ -125,16 +180,25 @@ class Stage3FishNavigator(DogeBase):
     def _cb_l(self, msg):
         try:
             img = self.bridge2.imgmsg_to_cv2(msg, 'bgr8')
-            tr = self._process(img, self.tracker_l, 'L')
+            tr = self.tracker_l.process_frame(img)
             with self.track_lock:
                 self.tr_l = tr
             dbg = tr['debug_image'].copy()
-            cv2.putText(dbg, f"L conf={tr['confidence']:.2f}", (10, 25),
+            gt_info = self._gt_overlay()
+            cv2.putText(dbg, f"L conf={tr['confidence']:.2f} {gt_info}", (10, 25),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
             cv2.imshow("Fish L", dbg)
             cv2.waitKey(1)
         except Exception:
             pass
+
+    def _gt_overlay(self):
+        try:
+            x, y = self.gt.get_position_xy()
+            dist = math.sqrt((GOAL_X - x)**2 + (GOAL_Y - y)**2)
+            return f"goal={dist:.2f}m"
+        except Exception:
+            return ""
 
     def _send_motion(self, vx, wz):
         self.lcm_msg.mode = 11
@@ -147,6 +211,17 @@ class Stage3FishNavigator(DogeBase):
         self.lcm_msg.life_count += 1
         self.lcm_ctrl.Send_cmd(self.lcm_msg)
 
+    def _send_turn_cmd(self, wz):
+        self.lcm_msg.mode = 11
+        self.lcm_msg.gait_id = 3
+        self.lcm_msg.vel_des = [0.0, 0.0, wz]
+        self.lcm_msg.pos_des = [0.0, 0.0, 0.22]
+        self.lcm_msg.step_height = [0.08, 0.08]
+        self.lcm_msg.rpy_des = [0.0, 0.0, 0.0]
+        self.lcm_msg.value = 2
+        self.lcm_msg.life_count += 1
+        self.lcm_ctrl.Send_cmd(self.lcm_msg)
+
     def _drive_for(self, duration_s, vx, wz):
         end_t = time.time() + duration_s
         while time.time() < end_t and rclpy.ok():
@@ -154,7 +229,6 @@ class Stage3FishNavigator(DogeBase):
             time.sleep(0.05)
 
     def _pick_best(self):
-        """取置信度更高的追踪结果, 加滞回防抖"""
         with self.track_lock:
             r = self.tr_r
             l = self.tr_l
@@ -173,8 +247,38 @@ class Stage3FishNavigator(DogeBase):
         else:
             return l, 'L'
 
+    def _execute_exit_turn(self):
+        current_yaw = self.gt.get_yaw()
+        target_yaw = math.radians(GOAL_YAW_DEG)
+        heading_error = normalize_angle(target_yaw - current_yaw)
+
+        if abs(heading_error) < math.radians(3):
+            self._send_motion(0.0, 0.0)
+            self.task_done = True
+            self.exit_phase = None
+            self.get_logger().info('=== 转向完成，第三赛段结束 ===')
+            return
+
+        if abs(heading_error) > HEADING_THRESHOLD:
+            if self.turn_direction is None:
+                self.turn_direction = 1 if heading_error > 0 else -1
+            wz = self.wz_sign * TURN_RATE * self.turn_direction
+        else:
+            self.turn_direction = None
+            wz = self.wz_sign * KP_HEADING_GT * heading_error
+
+        wz = max(-1.5, min(1.5, wz))
+        self._send_turn_cmd(wz)
+
     def control_loop(self):
         if self.task_done:
+            return
+
+        self._ensure_gt()
+
+        # 转向阶段
+        if self.exit_phase == 'TURNING':
+            self._execute_exit_turn()
             return
 
         if self.start_time is None:
@@ -186,9 +290,23 @@ class Stage3FishNavigator(DogeBase):
 
         elapsed = time.time() - self.start_time
         conf = tr['confidence']
-        steer = np.clip(tr['steer'], -0.25, 0.25)
+        steer_raw = tr['steer']
+        curve = abs(tr['curvature'])
         line_type = tr['line_type']
 
+        # GT终点检测(优先)
+        if self._check_goal_reached():
+            self.get_logger().info('=== 到达终点，开始转向 ===')
+            self.stop()
+            self.exit_phase = 'TURNING'
+            self.turn_direction = None
+            return
+
+        # 弯道增压
+        boost = 1.0 + curve * 80 if curve > 0.005 else 1.0
+        steer = np.clip(steer_raw * boost, -0.45, 0.45)
+
+        # 虚线检测(备用)
         if conf > 0.20 and line_type in ('dashed', 'partial_dashed'):
             self.dashed_frames += 1
         else:
@@ -196,16 +314,16 @@ class Stage3FishNavigator(DogeBase):
 
         if (not self.exit_candidate) and elapsed > DASHED_EXIT_MIN_TIME and self.dashed_frames >= 10:
             self.exit_candidate = True
-            self.get_logger().info("=== 识别到出口虚线 ===")
+            self.get_logger().info("=== 识别到出口虚线(备用) ===")
 
         if conf > 0.14:
             self.lost_line_count = 0
             self.last_good_steer = steer
 
-            curve_penalty = min(0.55, abs(tr['curvature']) * 65)
-            heading_penalty = min(0.35, abs(tr['heading_error']) / 35.0)
+            curve_penalty = min(0.65, curve * 120)
+            heading_penalty = min(0.35, abs(tr['heading_error']) / 30.0)
             speed = BASE_SPEED * (1.0 - curve_penalty - heading_penalty)
-            speed = float(np.clip(speed, MIN_SPEED, MAX_SPEED))
+            speed = float(np.clip(speed, 0.10, MAX_SPEED))
 
             self._send_motion(speed, steer)
 
@@ -218,7 +336,7 @@ class Stage3FishNavigator(DogeBase):
                 self._send_motion(0.08, recovery_steer)
             else:
                 if self.exit_candidate and elapsed > 8.0:
-                    self.get_logger().info("=== 出口持续丢线，越线结束 ===")
+                    self.get_logger().info("=== 出口持续丢线，越线结束(备用) ===")
                     self._drive_for(duration_s=EXIT_DRIVE_DURATION, vx=0.10, wz=0.0)
                     self.stop()
                     self.task_done = True
@@ -228,10 +346,12 @@ class Stage3FishNavigator(DogeBase):
                 self._send_motion(0.05, search_turn)
 
         if self.get_clock().now().nanoseconds % int(1e9) < 50000000:
+            x, y = self.gt.get_position_xy()
+            goal_dist = math.sqrt((GOAL_X - x)**2 + (GOAL_Y - y)**2)
             self.get_logger().info(
                 f"[{side}] conf={conf:.2f} type={line_type} "
                 f"vx={self.lcm_msg.vel_des[0]:.2f} wz={steer:+.3f} "
-                f"lost={self.lost_line_count} dash={self.dashed_frames}")
+                f"goal={goal_dist:.2f}m lost={self.lost_line_count}")
 
 
 def main(args=None):
@@ -240,7 +360,6 @@ def main(args=None):
     msg = robot_control_cmd_lcmt()
 
     try:
-        # 等第一个鱼眼画面
         nav.get_logger().info("等待鱼眼图像...")
         start = time.time()
         while rclpy.ok():
@@ -256,7 +375,11 @@ def main(args=None):
         stand_up(nav.lcm_ctrl, msg)
         time.sleep(1.0)
 
-        nav.get_logger().info("=== 第三赛段 双鱼眼融合循迹开始 ===")
+        nav.get_logger().info("=== 标定转向 ===")
+        nav._calibrate_wz_sign()
+        time.sleep(0.5)
+
+        nav.get_logger().info("=== 第三赛段 双鱼眼循迹+GT出口 ===")
         while rclpy.ok() and not nav.task_done:
             rclpy.spin_once(nav, timeout_sec=0.01)
 
@@ -265,6 +388,8 @@ def main(args=None):
     except KeyboardInterrupt:
         nav.get_logger().info("中断")
     finally:
+        if nav.gt_started:
+            nav.gt.stop()
         nav.shutdown()
         rclpy.shutdown()
         cv2.destroyAllWindows()

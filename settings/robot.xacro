@@ -197,7 +197,7 @@
         <parent link="body" />
         <child link="fisheye_camera_r_link" />
         <!-- 头部右侧白色球体, 偏右下方看桥面边缘 -->
-        <origin rpy="0 1.0 -0.5" xyz="0.30 0.05 0.12" />
+        <origin rpy="0 1.4 -0.5" xyz="0.33 0.03 0.12" />
     </joint>
 
     <link name="fisheye_camera_r_link">
@@ -227,7 +227,7 @@
         <parent link="body" />
         <child link="fisheye_camera_l_link" />
         <!-- 头部左侧白色球体, 偏左下方看桥面边缘 -->
-        <origin rpy="0 1.0 0.5" xyz="0.30 -0.05 0.12" />
+        <origin rpy="0 1.4 0.5" xyz="0.33 -0.03 0.12" />
     </joint>
 
     <link name="fisheye_camera_l_link">

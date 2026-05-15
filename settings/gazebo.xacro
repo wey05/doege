@@ -81,7 +81,7 @@
         </image>
         <clip>
           <near>0.01</near>
-          <far>20</far>
+          <far>3.0</far>
         </clip>
         <distortion>
           <k1>-0.35</k1>
@@ -129,7 +129,7 @@
         </image>
         <clip>
           <near>0.01</near>
-          <far>20</far>
+          <far>3.0</far>
         </clip>
         <distortion>
           <k1>-0.35</k1>
