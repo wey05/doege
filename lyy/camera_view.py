@@ -5,7 +5,8 @@ from cv_bridge import CvBridge
 import cv2
 
 TOPICS = {
-    'fisheye': '/fisheye_camera/image_raw',
+    'fisheye_R': '/fisheye_camera_r/image_raw',
+    'fisheye_L': '/fisheye_camera_l/image_raw',
     'AI': '/AI_camera/image_raw',
     'RGB': '/rgb_camera_sensor/image_raw',
 }
