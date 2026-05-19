@@ -36,11 +36,11 @@ from wyx.ground_truth_utils import GroundTruthTracker
 # ============================================================
 # 可调参数
 # ============================================================
-# GT终点航点
-GOAL_X = 2.8723
-GOAL_Y = 7.1633
-GOAL_YAW_DEG = 171.58
-GOAL_TOLERANCE = 0.3
+# GT终点航点(与 nav_path4.py 第一个点衔接)
+GOAL_X = 3.11279
+GOAL_Y = 7.20
+GOAL_YAW_DEG = 90.0
+GOAL_TOLERANCE = 0.5
 
 # 鱼眼HSV黄色范围
 YELLOW_LOWER = np.array([18, 60, 60])
@@ -160,7 +160,8 @@ class Stage3FishNavigator(DogeBase):
 
     def _check_goal_reached(self):
         x, y = self.gt.get_position_xy()
-        return math.sqrt((GOAL_X - x)**2 + (GOAL_Y - y)**2) < GOAL_TOLERANCE
+        dist = math.sqrt((GOAL_X - x)**2 + (GOAL_Y - y)**2)
+        return dist < GOAL_TOLERANCE, dist
 
     def _cb_r(self, msg):
         try:
@@ -193,12 +194,14 @@ class Stage3FishNavigator(DogeBase):
             pass
 
     def _gt_overlay(self):
+        if not self.gt_started:
+            return "GT:off"
         try:
             x, y = self.gt.get_position_xy()
             dist = math.sqrt((GOAL_X - x)**2 + (GOAL_Y - y)**2)
-            return f"goal={dist:.2f}m"
+            return f"x={x:.1f} y={y:.1f} goal={dist:.2f}m"
         except Exception:
-            return ""
+            return "GT:err"
 
     def _send_motion(self, vx, wz):
         self.lcm_msg.mode = 11
@@ -295,7 +298,8 @@ class Stage3FishNavigator(DogeBase):
         line_type = tr['line_type']
 
         # GT终点检测(优先)
-        if self._check_goal_reached():
+        reached, goal_dist = self._check_goal_reached()
+        if reached:
             self.get_logger().info('=== 到达终点，开始转向 ===')
             self.stop()
             self.exit_phase = 'TURNING'
@@ -349,9 +353,10 @@ class Stage3FishNavigator(DogeBase):
             x, y = self.gt.get_position_xy()
             goal_dist = math.sqrt((GOAL_X - x)**2 + (GOAL_Y - y)**2)
             self.get_logger().info(
-                f"[{side}] conf={conf:.2f} type={line_type} "
+                f"[{side}] x={x:.2f} y={y:.2f} goal={goal_dist:.2f}m "
+                f"conf={conf:.2f} type={line_type} "
                 f"vx={self.lcm_msg.vel_des[0]:.2f} wz={steer:+.3f} "
-                f"goal={goal_dist:.2f}m lost={self.lost_line_count}")
+                f"lost={self.lost_line_count}")
 
 
 def main(args=None):
@@ -384,15 +389,13 @@ def main(args=None):
             rclpy.spin_once(nav, timeout_sec=0.01)
 
         nav.get_logger().info("=== 完成 ===")
+        time.sleep(0.5)
 
     except KeyboardInterrupt:
         nav.get_logger().info("中断")
     finally:
-        if nav.gt_started:
-            nav.gt.stop()
-        nav.shutdown()
-        rclpy.shutdown()
         cv2.destroyAllWindows()
+        os._exit(0)
 
 
 if __name__ == '__main__':
