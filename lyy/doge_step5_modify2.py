@@ -299,6 +299,13 @@ def main():
             nav.get_logger().info(f"\n>>> [{i+1}/{len(waypoints)}]")
             nav.go_to(wx, wy, wp_idx=i)
 
+        nav.get_logger().info("\n>>> 到达终点, 右移5cm")
+        t0 = time.time()
+        while time.time() - t0 < 0.45:
+            nav.motion.move(GaitId.TROT_SLOW, vx=0.0, vy=-0.12, wz=0.0)
+            time.sleep(0.05)
+        nav.motion.stop()
+
         nav.get_logger().info("\n=== 完成 ===")
 
     except KeyboardInterrupt:

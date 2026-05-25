@@ -75,12 +75,12 @@ def main():
     # test_change 参数
     # ============================================================
     TROT_SPEED = 1.0
-    TROT1_DURATION = 2.35
-    TROT2_DURATION = 1.8
-    TROT1_DURATION_BACk = 1.65
+    TROT1_DURATION = 2.15
+    TROT2_DURATION = 1.6
+    TROT1_DURATION_BACk = 1.6
     TROT2_DURATION_BACK = 2.65
     TROT3_DURATION = 0
-    TROT4_DURATION = 0.5
+    TROT4_DURATION = 0.4
     CRAWL2_DURATION = 4
     CRAWL_DURATION = 3
 

@@ -38,7 +38,7 @@ from wyx.ground_truth_utils import GroundTruthTracker
 # ============================================================
 # GT终点航点(与 nav_path4.py 第一个点衔接)
 GOAL_X = 3.02279
-GOAL_Y = 7.20
+GOAL_Y = 7.70
 GOAL_YAW_DEG = 90.0
 GOAL_TOLERANCE = 0.5
 

@@ -26,7 +26,7 @@ WYX_DIR = os.path.join(DOEGE_DIR, 'wyx')
 
 STAGES = [
     ("阶段1: 导航至S弯起点", os.path.join(WYX_DIR, 'nav_path.py')),
-    ("阶段2: 鱼眼S弯循迹",   os.path.join(LYY_DIR, 'doge_step3_fish.py')),
+    ("阶段2: 鱼眼S弯循迹",   os.path.join(LYY_DIR, 'doge_step3_fish2.py')),
     ("阶段3: 障碍物匍匐",    os.path.join(WYX_DIR, 'nav_path4.py')),
     ("阶段4: 独木桥",        os.path.join(LYY_DIR, 'doge_step5_modify2.py')),
     ("阶段5: 最后冲刺",      os.path.join(WYX_DIR, 'nav_path6.py')),

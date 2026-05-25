@@ -31,7 +31,7 @@ if __name__ == '__main__':
 
     try:
         nav.start()
-        nav.max_speed = 0.4
+        nav.max_speed = 0.7
         nav.go_to(*waypoints[0])
         nav.max_speed = 1.0
         nav.go_to_path(waypoints[1:])

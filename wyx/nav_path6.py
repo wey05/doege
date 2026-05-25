@@ -7,6 +7,7 @@ nav_path6.py - 导航至pos6第一个点 -> 转向-90° -> 跳跃 -> 导航剩�
 """
 import sys
 import os
+import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
@@ -53,11 +54,22 @@ if __name__ == '__main__':
     # ============================================================
     # 段 2: 转向至 -90°
     # ============================================================
-    print("\n>>> 原地转向至 yaw=-90° ...")
+    print("\n>>> 原地转向至 yaw=180° ...")
     try:
-        turn_to(-90)
+        turn_to(180)
     finally:
         turn_cleanup(lie_down=False)
+
+    print("\n>>> 前进10cm ...")
+    m = MotionLib()
+    m.stand_up()
+    time.sleep(0.5)
+    t0 = time.time()
+    while time.time() - t0 < 0.2:
+        m.move(10, vx=0.5, vy=0.0, wz=0.0)
+        time.sleep(0.05)
+    m.stop()
+    m.quit()
 
     # ============================================================
     # 段 3: 跳跃 (内部已含 stand_up)
