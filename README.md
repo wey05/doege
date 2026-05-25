@@ -53,8 +53,8 @@ source /opt/ros/humble/setup.bash
 ├── motion_truth.py           # 🎯 闭环运动控制 (基于真值反馈实现精准导航)
 ├── eight_neighbor_tracker.py # 👁️ 视觉循迹算法 (无 ROS 依赖的纯 CV 八邻域追踪)
 ├── test/                     # 🧪 测试代码库 (包含步态、跳跃、视觉追踪等 20+ 单项测试)
-├── wyx/                      # 📍 位置监控工具箱 (含真值追踪、里程计漂移监控)
-├── lyy/                      # 🧑‍💻 集成工作区 (含全流程任务脚本 run_all.py 等)
+├── wyx/                      # 🧑‍💻 wyx 同学工作目录
+├── lyy/                      # 🧑‍💻 lyy 同学工作目录
 ├── syf/                      # 🧑‍💻 syf 同学工作目录
 ├── grq/                      # 🧑‍💻 grq 同学工作目录
 └── docs/                     # 📖 参考配置文档目录 (步态参数 TOML 文件等)
@@ -70,14 +70,6 @@ source /opt/ros/humble/setup.bash
 python3 lyy/run_all.py
 ```
 
-**单项功能测试与调试（示例）：**
-```bash
-# 1. 测试中速小跑等基础步态
-python3 test/test_trot_fast.py
-
-# 2. 实时监控仿真器机器狗位置与真值
-python3 wyx/monitor_ground_truth.py
-```
 
 ---
 
