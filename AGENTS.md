@@ -5,7 +5,7 @@
 | 组件 | 版本/说明 |
 |------|----------|
 | Python | 3.8+ |
-| ROS2 | Humble (rclpy) |
+| ROS2 | Galactic (rclpy) |
 | LCM | 1.5.x (UDP多播通信) |
 | OpenCV | 4.x (cv2, 图像处理) |
 | NumPy | 1.x |

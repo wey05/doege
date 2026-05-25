@@ -7,7 +7,7 @@
 **🏆 参赛编号：T202690002999613 | 🤖 机器人平台：CyberDog 2（铁蛋 2）**
 
 ![Python](https://img.shields.io/badge/Python-3.8+-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![ROS2](https://img.shields.io/badge/ROS2-Humble-22314E?style=for-the-badge&logo=ros&logoColor=white)
+![ROS2](https://img.shields.io/badge/ROS2-Galactic-22314E?style=for-the-badge&logo=ros&logoColor=white)
 ![LCM](https://img.shields.io/badge/LCM-1.5-4A90D9?style=for-the-badge)
 ![OpenCV](https://img.shields.io/badge/OpenCV-4.x-5C3EE8?style=for-the-badge&logo=opencv&logoColor=white)
 
@@ -30,14 +30,14 @@
 
 ## ⚙️ 环境依赖与配置
 
-本项目支持在 **Ubuntu 22.04 (ROS2 Humble)** 下运行，或者使用官方提供的 Docker 镜像。
+本项目支持在 **Ubuntu 20.04 (ROS2 Galactic)** 下运行，或者使用官方提供的 Docker 镜像。
 
 ```bash
 # 1. 安装 Python 依赖
 pip install -r requirements.txt
 
 # 2. 激活 ROS2 环境 (若使用官方镜像，则默认已配置)
-source /opt/ros/humble/setup.bash
+source /opt/ros/galactic/setup.bash
 ```
 
 
