@@ -8,19 +8,20 @@
 
 ```
 .
-├── doge_base.py
-├── motion_list.py
-├── eight_neighbor_tracker.py
-├── lyy/
-├── wyx/
-├── test/
-└── docs/
+├── doge_base.py  #基础代码
+├── motion_list.py  #运动列表代码
+├── eight_neighbor_tracker.py  #八邻域跟踪器
+├── lyy/  #lyy同学工作目录
+├── wyx/  #wyx同学工作目录
+├── syf/  #syf同学工作目录
+├── grq/  #grq同学工作目录
+├── test/  #测试目录
+└── docs/  #参考文档
 ```
 
 ## 运行
 
 ```bash
 source /opt/ros/galactic/setup.bash
-source /home/cyberdog_sim/install/setup.bash
 python3 lyy/run_all.py
 ```
