@@ -90,7 +90,7 @@ python3 lyy/run_all.py
 
 **本项目的完整设计思路、技术总结以及仿真视频均已整理为独立文档。**
 
-[![获取参赛作品附件](https://img.shields.io/badge/获取参赛作品附件-百度网盘-06A5FF?style=for-the-badge&logo=baidu)](https://pan.baidu.com/s/1Cu_m40aYNcb6lKl1OxlJVA?pwd=2026)
+[![点击获取参赛作品附件](https://img.shields.io/badge/点击获取参赛作品附件-百度网盘-06A5FF?style=for-the-badge&logo=baidu)](https://pan.baidu.com/s/1Cu_m40aYNcb6lKl1OxlJVA?pwd=2026)
 
 **🔑 提取码**：`2026`
 
