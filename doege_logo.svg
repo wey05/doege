@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="100%" height="100%">
+    <defs>
+        <!-- Gradients -->
+        <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#0a0a12" />
+            <stop offset="100%" stop-color="#1a1c29" />
+        </linearGradient>
+        <linearGradient id="metalDark" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#3a3f58" />
+            <stop offset="100%" stop-color="#161822" />
+        </linearGradient>
+        <linearGradient id="metalLight" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#5c658a" />
+            <stop offset="100%" stop-color="#2a2e40" />
+        </linearGradient>
+        <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#00e5ff" />
+            <stop offset="100%" stop-color="#0077ff" />
+        </linearGradient>
+        
+        <!-- Glow Filters -->
+        <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="8" result="blur" />
+            <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+            </feMerge>
+        </filter>
+        <filter id="glowSmall" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="3" result="blur" />
+            <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+            </feMerge>
+        </filter>
+    </defs>
+
+    <!-- Background Base -->
+    <rect width="100%" height="100%" fill="url(#bg)" rx="40" />
+    
+    <!-- Dynamic Radar / HUD Rings (Represents ROS2/SLAM) -->
+    <g transform="translate(250, 220)">
+        <!-- Outer dashed rotating ring -->
+        <circle cx="0" cy="0" r="180" fill="none" stroke="url(#accent)" stroke-width="2" stroke-dasharray="10 30 50 20" opacity="0.4">
+            <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="20s" repeatCount="indefinite" />
+        </circle>
+        <!-- Inner rotating ring -->
+        <circle cx="0" cy="0" r="140" fill="none" stroke="#00e5ff" stroke-width="1" stroke-dasharray="4 8" opacity="0.6">
+            <animateTransform attributeName="transform" type="rotate" from="360" to="0" dur="15s" repeatCount="indefinite" />
+        </circle>
+        <!-- Pulse circle -->
+        <circle cx="0" cy="0" r="100" fill="none" stroke="#0077ff" stroke-width="2" opacity="0">
+            <animate attributeName="r" values="100; 190" dur="3s" repeatCount="indefinite" />
+            <animate attributeName="opacity" values="0.8; 0" dur="3s" repeatCount="indefinite" />
+        </circle>
+    </g>
+
+    <!-- CyberDog Head Group -->
+    <g transform="translate(0, 10)">
+        <!-- Back Neck / Base -->
+        <polygon points="170,300 330,300 360,200 140,200" fill="url(#metalDark)" stroke="#000" stroke-width="2" />
+        
+        <!-- Ears (Left & Right) -->
+        <polygon points="180,100 110,40 140,140" fill="url(#metalDark)" stroke="#00e5ff" stroke-width="1" />
+        <polygon points="150,100 120,60 140,120" fill="#00e5ff" filter="url(#glowSmall)" opacity="0.7">
+            <animate attributeName="opacity" values="0.3;0.8;0.3" dur="4s" repeatCount="indefinite" />
+        </polygon>
+
+        <polygon points="320,100 390,40 360,140" fill="url(#metalDark)" stroke="#00e5ff" stroke-width="1" />
+        <polygon points="350,100 380,60 360,120" fill="#00e5ff" filter="url(#glowSmall)" opacity="0.7">
+            <animate attributeName="opacity" values="0.3;0.8;0.3" dur="4s" repeatCount="indefinite" />
+        </polygon>
+
+        <!-- Main Head Top -->
+        <polygon points="200,90 300,90 330,150 170,150" fill="url(#metalLight)" stroke="#111" stroke-width="3" />
+        
+        <!-- Side Cheeks -->
+        <polygon points="170,150 130,220 180,280 210,220" fill="url(#metalDark)" stroke="#222" stroke-width="2" />
+        <polygon points="330,150 370,220 320,280 290,220" fill="url(#metalDark)" stroke="#222" stroke-width="2" />
+
+        <!-- Forehead Tech Lines -->
+        <path d="M 220,110 L 280,110 M 230,130 L 270,130" stroke="#00e5ff" stroke-width="2" fill="none" opacity="0.5" />
+
+        <!-- Snout Bridge -->
+        <polygon points="210,150 290,150 270,250 230,250" fill="url(#metalLight)" stroke="#111" stroke-width="2" />
+
+        <!-- CyberDog 2 Specific AI Depth Cameras (Center Snout) -->
+        <circle cx="250" cy="180" r="14" fill="#0a0a12" stroke="#00e5ff" stroke-width="2" />
+        <circle cx="250" cy="180" r="6" fill="#00e5ff" filter="url(#glowSmall)">
+            <animate attributeName="fill" values="#00e5ff;#00aaff;#00e5ff" dur="3s" repeatCount="indefinite"/>
+        </circle>
+        
+        <circle cx="250" cy="215" r="10" fill="#0a0a12" stroke="#00e5ff" stroke-width="2" />
+        <circle cx="250" cy="215" r="4" fill="#ff0055" filter="url(#glowSmall)">
+            <animate attributeName="opacity" values="1;0;1" dur="1.5s" repeatCount="indefinite"/>
+        </circle>
+
+        <!-- Nose -->
+        <polygon points="235,250 265,250 250,270" fill="#111" />
+        <polygon points="245,255 255,255 250,262" fill="#00e5ff" filter="url(#glowSmall)">
+            <animate attributeName="opacity" values="0.5;1;0.5" dur="2s" repeatCount="indefinite" />
+        </polygon>
+
+        <!-- Jaw -->
+        <polygon points="210,250 230,285 270,285 290,250 270,265 230,265" fill="url(#metalDark)" stroke="#000" stroke-width="2" />
+
+        <!-- Angular Side Eyes (Aggressive Look) -->
+        <!-- Left Eye -->
+        <polygon points="150,165 195,175 185,190 145,175" fill="#111" />
+        <polygon points="155,168 190,176 182,185 152,174" fill="#00e5ff" filter="url(#glow)">
+            <animate attributeName="fill" values="#00e5ff;#00ffcc;#0077ff;#00e5ff" dur="5s" repeatCount="indefinite" />
+            <!-- Scanline flicker effect -->
+            <animate attributeName="opacity" values="0.8;1;0.5;1;0.8" dur="0.15s" repeatCount="indefinite" />
+        </polygon>
+
+        <!-- Right Eye -->
+        <polygon points="350,165 305,175 315,190 355,175" fill="#111" />
+        <polygon points="345,168 310,176 318,185 348,174" fill="#00e5ff" filter="url(#glow)">
+            <animate attributeName="fill" values="#00e5ff;#00ffcc;#0077ff;#00e5ff" dur="5s" repeatCount="indefinite" />
+            <animate attributeName="opacity" values="0.8;1;0.5;1;0.8" dur="0.15s" repeatCount="indefinite" />
+        </polygon>
+
+        <!-- Data stream coming from cheeks (Processing visualization) -->
+        <line x1="160" y1="240" x2="160" y2="280" stroke="#00e5ff" stroke-width="3" stroke-dasharray="10 5" filter="url(#glowSmall)">
+            <animate attributeName="stroke-dashoffset" values="15;0" dur="1s" repeatCount="indefinite" />
+        </line>
+        <line x1="340" y1="240" x2="340" y2="280" stroke="#00e5ff" stroke-width="3" stroke-dasharray="10 5" filter="url(#glowSmall)">
+            <animate attributeName="stroke-dashoffset" values="15;0" dur="1s" repeatCount="indefinite" />
+        </line>
+    </g>
+
+    <!-- Text rendering for "DOEGE" -->
+    <g transform="translate(250, 420)">
+        <!-- Main Text Shadow/Glow -->
+        <text x="0" y="0" font-family="'Courier New', Courier, monospace" font-size="64" font-weight="900" fill="#00e5ff" text-anchor="middle" letter-spacing="10" filter="url(#glow)">
+            DOEGE
+        </text>
+        <!-- Main Text Solid -->
+        <text x="0" y="0" font-family="'Courier New', Courier, monospace" font-size="64" font-weight="900" fill="#ffffff" text-anchor="middle" letter-spacing="10">
+            DOEGE
+        </text>
+        <!-- Subtext -->
+        <text x="0" y="40" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#8892b0" text-anchor="middle" letter-spacing="4">
+            CYBERDOG SQUAD
+        </text>
+
+        <!-- Glitch animation effect on Text -->
+        <text x="0" y="0" font-family="'Courier New', Courier, monospace" font-size="64" font-weight="900" fill="#ff0055" text-anchor="middle" letter-spacing="10" opacity="0">
+            DOEGE
+            <animate attributeName="opacity" values="0; 0; 0.8; 0; 0; 0.5; 0" keyTimes="0; 0.9; 0.92; 0.94; 0.96; 0.98; 1" dur="4s" repeatCount="indefinite" />
+            <animate attributeName="x" values="0; 0; -6; 0; 0; 6; 0" keyTimes="0; 0.9; 0.92; 0.94; 0.96; 0.98; 1" dur="4s" repeatCount="indefinite" />
+        </text>
+        <text x="0" y="0" font-family="'Courier New', Courier, monospace" font-size="64" font-weight="900" fill="#00e5ff" text-anchor="middle" letter-spacing="10" opacity="0">
+            DOEGE
+            <animate attributeName="opacity" values="0; 0; 0.8; 0; 0; 0.5; 0" keyTimes="0; 0.9; 0.92; 0.94; 0.96; 0.98; 1" dur="4s" repeatCount="indefinite" />
+            <animate attributeName="x" values="0; 0; 6; 0; 0; -6; 0" keyTimes="0; 0.9; 0.92; 0.94; 0.96; 0.98; 1" dur="4s" repeatCount="indefinite" />
+        </text>
+    </g>
+</svg>
